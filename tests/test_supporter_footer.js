@@ -149,6 +149,8 @@ function harness(opts) {
     assert(/bottom:\s*calc\(64px \+ env\(safe-area-inset-bottom,0px\)\)/.test(block),
       page + ': it sits exactly above the 64px bottom bar');
     assert(/#c4b48a/.test(block), page + ': colour is #c4b48a');
+    assert(/html\.dh-journey-running \.dh-support-foot\s*\{[^}]*display:none!important/.test(html),
+      page + ': the journey rule is present on this page too');
   }
 }
 
