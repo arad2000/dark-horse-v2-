@@ -79,7 +79,14 @@
     .dh-startup-sanj strong{display:block;color:#f5d777;margin-bottom:4px;font-size:.98rem}
     .dh-startup-sanj p{font-size:.82rem;line-height:1.8;color:#b8b2a4;margin:0}
     .dh-startup-sanj-cta{width:100%;min-height:46px;padding:10px 14px;margin-top:12px;border:1px solid rgba(240,192,64,.4);border-radius:12px;background:rgba(240,192,64,.12);color:#f5d777;font:inherit;font-weight:800;cursor:pointer}
-  </style>
+      /* Infrastructure supporter line. Deliberately small and low-contrast:
+       it is a credit, not a call to action. Hidden while a journey is running. */
+    .dh-support-foot{width:100%;max-width:min(480px,100%);margin:14px auto 0;padding:0 14px 6px;text-align:center;font-size:.72rem;line-height:1.9;color:#6f6857}
+    .dh-support-foot a{color:#8d8368;text-decoration:none;border-bottom:1px dotted rgba(141,131,104,.45)}
+    .dh-support-foot a:hover,.dh-support-foot a:focus{color:#b0a480}
+    html.dh-journey-running .dh-support-foot{display:none!important}
+
+</style>
   <script>
     (function () {
       'use strict';
@@ -162,6 +169,9 @@
       </section>
     </main>
   </div>
+  <footer class="dh-support-foot" id="dh-support-foot">
+    حامی زیرساختی: <a href="https://liara.ir" target="_blank" rel="noopener noreferrer">لیارا</a>
+  </footer>
   <script>
     // First paint uses the same authorization + UUID rule as startJourneyFromShell.
     (function () {
@@ -211,5 +221,6 @@
   <script defer src="pwa-boot.js?v=80&r=273"></script>
   <script defer src="genz_results_enhance.js?v=ux-v3"></script>
   <script defer src="admission_chance_ui.js?v=20"></script>
+  <script defer src="site_footer_v1.js?v=1"></script>
 </body>
 </html>
