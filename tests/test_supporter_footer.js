@@ -72,12 +72,25 @@ function harness(opts) {
     querySelector(sel) { return sel.indexOf('liara.ir') >= 0 ? link : null; }
   };
   const app = { id: 'app' };
+  const bodyChildren = [footer];
+  let attached = true;
   const document = {
     readyState: 'complete',
     documentElement: root,
     addEventListener() {},
+    body: {
+      appendChild(node) { bodyChildren.push(node); if (node.id === 'dh-support-foot') attached = true; }
+    },
+    createElement(tag) {
+      return {
+        tag, id: '', className: '', textContent: '', children: [],
+        setAttribute() {},
+        appendChild(child) { this.children.push(child); return child; }
+      };
+    },
+    createTextNode(t) { return { text: t }; },
     getElementById(id) {
-      if (id === 'dh-support-foot') return footer;
+      if (id === 'dh-support-foot') return attached ? footer : null;
       if (id === 'app') return app;
       return null;
     }
@@ -96,7 +109,10 @@ function harness(opts) {
   vm.createContext(ctx);
   vm.runInContext(read('site_footer_v1.js'), ctx);
   return {
-    ctx, root, link, opened,
+    ctx, root, link, opened, bodyChildren,
+    // a hostile rewrite: the footer is gone from the DOM
+    dropFooter() { attached = false; },
+    isAttached() { return attached; },
     fireRender(nextJourney) {
       ctx.__dhInJourney = nextJourney;
       if (observerCb) observerCb();
@@ -121,11 +137,39 @@ function harness(opts) {
   assert(!h.root.classList.contains('dh-journey-running'), 'leaving the journey restores the line');
 }
 
+/* ---------- 4b. pinned just above the bottom bar, in the required colour ---------- */
+{
+  for (const page of ['index.html', 'privacy.html']) {
+    const html = read(page);
+    const rule = html.slice(html.indexOf('.dh-support-foot {') >= 0
+      ? html.indexOf('.dh-support-foot {')
+      : html.indexOf('.dh-support-foot{'));
+    const block = rule.slice(0, rule.indexOf('}'));
+    assert(/position:\s*fixed/.test(block), page + ': the line is pinned, not in flow');
+    assert(/bottom:\s*calc\(64px \+ env\(safe-area-inset-bottom,0px\)\)/.test(block),
+      page + ': it sits exactly above the 64px bottom bar');
+    assert(/#c4b48a/.test(block), page + ': colour is #c4b48a');
+  }
+}
+
 /* ---------- 5. the CSS rule that does the hiding is real ---------- */
 {
   const html = read('index.html');
   assert(/html\.dh-journey-running \.dh-support-foot\s*\{\s*display:none!important/.test(html),
     'the hiding rule is present and specific');
+}
+
+/* ---------- 5b. the line is restored if another render removes it ---------- */
+{
+  const h = harness({ journey: false });
+  assert(h.isAttached(), 'starts attached');
+  h.dropFooter();
+  assert.strictEqual(h.ctx.document.getElementById('dh-support-foot'), null,
+    'precondition: a rewrite removed the footer');
+  h.fireRender(false); // any repaint re-checks presence
+  assert(h.isAttached(), 'the script puts the line back after a hostile rewrite');
+  const reAdded = h.bodyChildren[h.bodyChildren.length - 1];
+  assert.strictEqual(reAdded.className, 'dh-support-foot', 'restored node keeps the styling hook');
 }
 
 /* ---------- 6. the link is armed once and goes out through the app contract ---------- */

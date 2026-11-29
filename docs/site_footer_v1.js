@@ -75,21 +75,44 @@
     };
   }
 
-  function watchApp() {
-    var app = document.getElementById('app');
-    if (!app || typeof MutationObserver === 'undefined') return;
+  // If some other script replaces a parent wholesale, put the line back. The
+  // line is static HTML, so the cost of an occasional re-append is nil, while a
+  // silently missing credit would be a real defect.
+  function ensurePresent() {
+    if (footer()) return;
+    var host = document.body;
+    if (!host || typeof document.createElement !== 'function') return;
+    var node = document.createElement('footer');
+    node.className = 'dh-support-foot';
+    node.id = FOOTER_ID;
+    node.setAttribute('dir', 'rtl');
+    var link = document.createElement('a');
+    link.href = LIARA_URL;
+    link.setAttribute('target', '_blank');
+    link.setAttribute('rel', 'noopener noreferrer');
+    link.textContent = 'لیارا';
+    node.appendChild(document.createTextNode('حامی زیرساختی: '));
+    node.appendChild(link);
+    host.appendChild(node);
+  }
+
+  function observe(target) {
+    if (!target || typeof MutationObserver === 'undefined') return;
     try {
       new MutationObserver(function () {
         syncJourney();
+        ensurePresent();
         armLink();
-      }).observe(app, { childList: true, subtree: false });
+      }).observe(target, { childList: true, subtree: false });
     } catch (_) {}
   }
 
   function boot() {
     syncJourney();
+    ensurePresent();
     armLink();
-    watchApp();
+    observe(document.getElementById('app'));
+    observe(document.body);
   }
 
   if (document.readyState === 'loading') {
