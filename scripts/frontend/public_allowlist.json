@@ -10,6 +10,8 @@
     "admission_chance_ui.css",
     "admission_chance_ui.js",
     "app.js",
+    "app_release.json",
+    "app_update_notice.js",
     "apple-touch-icon.png",
     "auth_api_client.js",
     "commercial_ui.js",

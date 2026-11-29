@@ -87,6 +87,13 @@
     .dh-support-foot a{color:#c4b48a;text-decoration:none;border-bottom:1px dotted rgba(196,180,138,.55)}
     .dh-support-foot a:hover,.dh-support-foot a:focus{color:#e0d3ad}
     html.dh-journey-running .dh-support-foot{display:none!important}
+    /* "A newer version is ready" — top of the profile card, nothing else. */
+    .dh-update-notice{margin:0 0 10px;padding:12px 13px;border-radius:14px;border:1px solid rgba(240,192,64,.45);background:linear-gradient(150deg,rgba(240,192,64,.13),rgba(240,192,64,.05));text-align:center}
+    .dh-update-notice-text{margin:0 0 9px;color:#f2e6c8;font-size:.86rem;line-height:1.75}
+    .dh-update-notice-btn{width:100%;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:800;cursor:pointer;background:#f0c040;color:#0a0a0f}
+    .dh-update-notice-btn:disabled{opacity:.65;cursor:default}
+    .dh-update-notice-fine{margin:8px 0 0;color:#8f845f;font-size:.72rem;line-height:1.7}
+    html.dh-journey-running .dh-update-notice{display:none!important}
     /* Any sheet loaded later must not hide it: the journey class is the only hider. */
     .dh-support-foot{display:block!important}
     html.dh-journey-running .dh-support-foot{display:none!important}
@@ -212,6 +219,7 @@
   <script defer src="shell.js?v=94&quota-fix=4&ux=phase4-live-v2&r=276&referral=1"></script>
   <script defer src="quota_runtime.js?v=5&quota-fix=4&r=273"></script>
   <script defer src="profile_ux_v1.js?v=9&identity=real-session-1&referral=1"></script>
+  <script defer src="app_update_notice.js?v=1"></script>
   <script defer src="admin_feedback_ui_v1.js?v=2"></script>
   <script defer src="commercial_ui.js?v=47&quota-fix=4&r=273&referral=1"></script>
   <script defer src="external_links_fix_v1.js?v=6"></script>
