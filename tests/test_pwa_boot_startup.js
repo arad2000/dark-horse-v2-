@@ -69,7 +69,7 @@ function makeServiceWorker() {
       assert.ok(pendingResolve, 'expected pending network request');
       const resolve = pendingResolve; pendingResolve = null; resolve(response(body));
     },
-    async cached(url) { return (await caches.open('darkhorse-v80')).match({ url }); },
+    async cached(url) { return (await caches.open('darkhorse-v81')).match({ url }); },
     async triggerLifecycle(name) {
       const waiters = [];
       listeners[name]({ waitUntil(value) { waiters.push(Promise.resolve(value)); } });
@@ -223,7 +223,7 @@ async function testPwaRegistrationAndSingleReload() {
   windowListeners.load();
   await Promise.resolve();
   await Promise.resolve();
-  assert.deepStrictEqual(registered, ['./sw.js?v=80']);
+  assert.deepStrictEqual(registered, ['./sw.js?v=81']);
   swListeners.controllerchange();
   swListeners.controllerchange();
   assert.strictEqual(reloads, 1, 'controller changes must not cause repeated reloads');
@@ -240,29 +240,34 @@ async function testColdWarmOfflineOnline() {
   await Promise.all(cold.waiters);
   assert.strictEqual((await sw.cached(homeUrl)).body, '<main>network-home-v1</main>');
 
-  // Warm open: cached shell responds before a deliberately pending network request.
-  sw.setPending();
+  // Warm open with a live network: the served document is the NEW one, not the
+  // stored copy. Serving the stored copy is what hid a published footer.
+  sw.setOnline('<main>network-home-v2</main>');
   const warm = await sw.dispatch(homeUrl);
-  const returnedFromCache = await Promise.race([
-    warm.responsePromise.then(() => true),
-    new Promise(resolve => setTimeout(() => resolve(false), 100))
-  ]);
-  assert.strictEqual(returnedFromCache, true, 'warm open must not wait for slow network');
-  assert.strictEqual((await warm.responsePromise).body, '<main>network-home-v1</main>');
-  sw.resolvePending('<main>network-home-v2</main>');
+  assert.strictEqual((await warm.responsePromise).body, '<main>network-home-v2</main>',
+    'a 200 from the network wins over the stored document');
   await Promise.all(warm.waiters);
   assert.strictEqual((await sw.cached(homeUrl)).body, '<main>network-home-v2</main>');
 
-  // A short offline interval serves the last cached shell; online recovery refreshes in background.
+  // Slow network: the document request is not answered from cache first.
+  sw.setPending();
+  const slow = await sw.dispatch(homeUrl);
+  const answeredEarly = await Promise.race([
+    slow.responsePromise.then(() => true),
+    new Promise(resolve => setTimeout(() => resolve(false), 60))
+  ]);
+  assert.strictEqual(answeredEarly, false,
+    'a document must not be answered from cache while the network is still in flight');
+  sw.resolvePending('<main>network-home-v2b</main>');
+  assert.strictEqual((await slow.responsePromise).body, '<main>network-home-v2b</main>');
+  await Promise.all(slow.waiters);
+
+  // Offline: the last cached document is still served, so the app opens.
   sw.setOffline();
   const offline = await sw.dispatch(homeUrl);
-  assert.strictEqual((await offline.responsePromise).body, '<main>network-home-v2</main>');
+  assert.strictEqual((await offline.responsePromise).body, '<main>network-home-v2b</main>',
+    'offline falls back to the last cached document');
   await Promise.all(offline.waiters);
-  sw.setOnline('<main>network-home-v3</main>');
-  const online = await sw.dispatch(homeUrl);
-  assert.strictEqual((await online.responsePromise).body, '<main>network-home-v2</main>');
-  await Promise.all(online.waiters);
-  assert.strictEqual((await sw.cached(homeUrl)).body, '<main>network-home-v3</main>');
 
   // Versioned JSON stays on the network/no-store path rather than the HTML cache-first branch.
   const jsonUrl = 'https://asbe-siah.ir/docs/data/micro_motives.json?v=motives-1393-v1';
@@ -274,7 +279,7 @@ async function testColdWarmOfflineOnline() {
   await Promise.all(json.waiters);
   // A stale HTML document may request the old query string: fresh script wins.
   const sparkUrl = 'https://asbe-siah.ir/spark_game.js?v=yehooyi-static-v2';
-  await (await sw.caches.open('darkhorse-v80')).put({url: sparkUrl}, response('old-lab'));
+  await (await sw.caches.open('darkhorse-v81')).put({url: sparkUrl}, response('old-lab'));
   sw.setOnline('new-exact-lab');
   const freshLab = await sw.dispatch(sparkUrl);
   assert.strictEqual((await freshLab.responsePromise).body, 'new-exact-lab');
@@ -292,10 +297,34 @@ async function testColdWarmOfflineOnline() {
   await sw.triggerLifecycle('install');
   assert.ok((await sw.caches.open('darkhorse-v77')).match({ url: heavyAssetUrl }),
     'SW install MUST NOT wipe user cache during version upgrade');
+  // Documents are the exception: an old index.html/privacy.html must NOT survive
+  // an upgrade. Carrying it forward is what served a pre-deploy page (and hid a
+  // published footer) even though the deploy had succeeded.
+  // Use document URLs this test has not fetched, so anything found in the new
+  // cache can only have arrived through the migration.
+  const staleDocs = [
+    'https://asbe-siah.ir/index.html',
+    'https://asbe-siah.ir/privacy.html',
+    'https://asbe-siah.ir/docs/'
+  ];
+  for (const docUrl of staleDocs) {
+    await oldCache.put({ url: docUrl }, response('<main>pre-deploy-document</main>'));
+    assert.strictEqual(await sw.cached(docUrl), undefined,
+      'precondition: the new cache must not already hold ' + docUrl);
+  }
   await sw.triggerLifecycle('activate');
   assert.strictEqual((await sw.cached(heavyAssetUrl)).body, '/* cached-data-js */',
-    'SW activate must carry cached static assets forward into darkhorse-v80 without cold re-download');
+    'SW activate must carry cached static assets forward into darkhorse-v81 without cold re-download');
+  for (const docUrl of staleDocs) {
+    assert.strictEqual(await sw.cached(docUrl), undefined,
+      'an old document must not migrate into the new cache: ' + docUrl);
+  }
+  const leftovers = await sw.caches.open('darkhorse-v77');
+  const leftoverDocs = await Promise.all(staleDocs.map(u => leftovers.match({ url: u })));
+  assert.ok(leftoverDocs.every(d => d === undefined),
+    'old document entries are gone after activation, not merely copied around');
   console.log('non-destructive SW cache migration: PASS');
+  console.log('documents never migrate across a cache version: PASS');
   console.log('cold/warm open, offline/online recovery, JSON no-store: PASS');
 }
 
@@ -341,7 +370,7 @@ async function testSlowStaticFallback() {
     'data/micro_motives.json', 'data/questions_v2.json', 'data/trait_map_v3.json', 'trait_map_v3.json']) {
     const sw = makeServiceWorker();
     const url = 'https://asbe-siah.ir/' + pathname;
-    await (await sw.caches.open('darkhorse-v80')).put({url}, response('valid-cached-static'));
+    await (await sw.caches.open('darkhorse-v81')).put({url}, response('valid-cached-static'));
     sw.setPending();
     const event = await sw.dispatch(url);
     let settled = false;
@@ -357,7 +386,7 @@ async function testSlowStaticFallback() {
     assert.strictEqual((await sw.cached(url)).body, 'late-fresh-static');
   }
   const sw = makeServiceWorker();
-  await (await sw.caches.open('darkhorse-v80')).put({url:'https://asbe-siah.ir/index.html'}, response('HTML-NOT-JSON'));
+  await (await sw.caches.open('darkhorse-v81')).put({url:'https://asbe-siah.ir/index.html'}, response('HTML-NOT-JSON'));
   sw.setPending();
   const cold = await sw.dispatch('https://asbe-siah.ir/data/questions_v2.json');
   let coldRejected = false;
@@ -367,7 +396,7 @@ async function testSlowStaticFallback() {
   await rejected;
   sw.resolvePending('recovered-json'); await Promise.all(cold.waiters);
   const apiUrl = 'https://asbe-siah.ir/api/v1/me/quota';
-  await (await sw.caches.open('darkhorse-v80')).put({url:apiUrl}, response('UNTRUSTED-CACHED-QUOTA'));
+  await (await sw.caches.open('darkhorse-v81')).put({url:apiUrl}, response('UNTRUSTED-CACHED-QUOTA'));
   sw.setPending();
   const api = await sw.dispatch(apiUrl);
   let apiDone = false; api.responsePromise.then(() => { apiDone = true; });

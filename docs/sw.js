@@ -1,8 +1,29 @@
-/* Dark Horse SW v80 — instant cached HTML shell + non-destructive cache migration.
+/* Dark Horse SW v81 — instant cached HTML shell + non-destructive cache migration.
  * Preserves previously cached static assets across SW upgrades instead of wiping
  * the user's cache on every version bump.
  */
-const CACHE = 'darkhorse-v80';
+const CACHE = 'darkhorse-v81';
+
+// One definition of "this is an HTML document", shared by the migration and the
+// fetch handler so the two can never drift apart.
+function isDocumentPath(pathname) {
+  return /index\.html$/i.test(pathname) ||
+    /privacy\.html$/i.test(pathname) ||
+    pathname === '/' ||
+    /\/docs\/?$/.test(pathname);
+}
+
+function isDocumentRequest(req) {
+  var url;
+  try { url = new URL(req.url); } catch (err) { return false; }
+  if (url.origin !== self.location.origin) return false;
+  if (isDocumentPath(url.pathname)) return true;
+  try {
+    var dest = req.destination;
+    if (dest === 'document') return true;
+  } catch (err) {}
+  return /\.html$/i.test(url.pathname);
+}
 
 self.addEventListener('install', function () {
   self.skipWaiting();
@@ -17,7 +38,15 @@ self.addEventListener('activate', function (e) {
           return caches.open(oldKey).then(function (oldCache) {
             if (typeof oldCache.keys !== 'function') return null;
             return oldCache.keys().then(function (requests) {
-              return Promise.all(requests.map(function (req) {
+              // Documents are never migrated. A cached index.html/privacy.html
+              // from an older deploy is exactly what made a published footer
+              // invisible, so those entries are dropped and re-fetched instead.
+              // Static assets (icons, fonts, versioned scripts) are still kept,
+              // which is the point of the non-destructive migration.
+              var keep = requests.filter(function (req) {
+                return !isDocumentRequest(req);
+              });
+              return Promise.all(keep.map(function (req) {
                 return nextCache.match(req).then(function (already) {
                   if (already) return null;
                   return oldCache.match(req).then(function (res) {
@@ -79,34 +108,30 @@ self.addEventListener('fetch', function (e) {
 
   var isJson = /\.json$/i.test(url.pathname);
 
-  // HTML shell: serve the last known home immediately, then refresh it in the background.
+  // HTML documents: network-first. A 200 from the network is what the reader
+  // sees, never a stored copy - the old cache-first shell is what served a
+  // pre-deploy index.html after the deploy succeeded. The cache is now only a
+  // fallback for a failed or non-200 response, so offline still opens the app.
   // Other JSON retains no-store network-first; the public boot allowlist above
   // additionally has a bounded cache fallback.
-  if (/index\.html$/i.test(url.pathname) ||
-      url.pathname === '/' ||
-      /\/docs\/?$/.test(url.pathname)) {
+  if (isDocumentPath(url.pathname)) {
     var htmlNetwork = fetch(req, { cache: 'no-store' });
-    var htmlRefresh = htmlNetwork.then(function (res) {
-      if (res && res.status === 200 && res.type === 'basic') {
-        return caches.open(CACHE).then(function (c) {
-          return c.put(req, res.clone()).catch(function () {});
-        }).then(function () { return res; });
-      }
-      return res;
-    });
-    e.waitUntil(htmlRefresh.then(function () {}, function () {}));
     e.respondWith(
-      caches.open(CACHE).then(function (c) {
-        return c.match(req);
-      }).then(function (cached) {
-        if (cached) return cached;
-        return htmlNetwork.catch(function () {
-          return caches.match(req).then(function (r) {
-            return r || caches.match('./index.html');
-          });
-        });
+      htmlNetwork.then(function (res) {
+        if (res && res.status === 200 && res.type === 'basic') {
+          var copy;
+          try { copy = res.clone(); } catch (err) { copy = null; }
+          if (copy) {
+            e.waitUntil(caches.open(CACHE).then(function (c) {
+              return c.put(req, copy).catch(function () {});
+            }).catch(function () {}));
+          }
+        }
+        return res;
       }).catch(function () {
-        return htmlNetwork;
+        return caches.match(req).then(function (r) {
+          return r || caches.match('./index.html');
+        });
       })
     );
     return;

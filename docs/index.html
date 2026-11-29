@@ -81,9 +81,14 @@
     .dh-startup-sanj-cta{width:100%;min-height:46px;padding:10px 14px;margin-top:12px;border:1px solid rgba(240,192,64,.4);border-radius:12px;background:rgba(240,192,64,.12);color:#f5d777;font:inherit;font-weight:800;cursor:pointer}
       /* Infrastructure supporter line. Deliberately small and low-contrast:
        it is a credit, not a call to action. Hidden while a journey is running. */
-    .dh-support-foot{width:100%;max-width:min(480px,100%);margin:14px auto 0;padding:0 14px 6px;text-align:center;font-size:.72rem;line-height:1.9;color:#6f6857}
-    .dh-support-foot a{color:#8d8368;text-decoration:none;border-bottom:1px dotted rgba(141,131,104,.45)}
-    .dh-support-foot a:hover,.dh-support-foot a:focus{color:#b0a480}
+    /* Sits immediately above the fixed bottom bar (64px + safe area), so it is
+       always in the same place on every public view. Hidden during a journey. */
+    .dh-support-foot{position:fixed;left:0;right:0;z-index:9999;bottom:calc(64px + env(safe-area-inset-bottom,0px));width:100%;max-width:none;margin:0;padding:5px 12px;text-align:center;font-size:.72rem;line-height:1.7;color:#c4b48a;background:rgba(10,10,16,.92);border-top:1px solid rgba(212,175,55,.14)}
+    .dh-support-foot a{color:#c4b48a;text-decoration:none;border-bottom:1px dotted rgba(196,180,138,.55)}
+    .dh-support-foot a:hover,.dh-support-foot a:focus{color:#e0d3ad}
+    html.dh-journey-running .dh-support-foot{display:none!important}
+    /* Any sheet loaded later must not hide it: the journey class is the only hider. */
+    .dh-support-foot{display:block!important}
     html.dh-journey-running .dh-support-foot{display:none!important}
 
 </style>
