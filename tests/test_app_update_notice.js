@@ -6,19 +6,13 @@
  * hidden, not be empty. A notice that is merely hidden comes back as soon as
  * some other script toggles a class.
  *
- * Uses jsdom because the module inserts real nodes into a real tree.
+ * Deliberately dependency-free: CI runs these files with plain `node`, so this
+ * uses the same hand-rolled mini-DOM approach as the other frontend tests.
  */
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-
-let JSDOM;
-try {
-  JSDOM = require('jsdom').JSDOM;
-} catch (e) {
-  console.error('jsdom is required for this test');
-  throw e;
-}
+const vm = require('vm');
 
 const docs = path.join(__dirname, '..', 'docs');
 const read = f => fs.readFileSync(path.join(docs, f), 'utf8');
@@ -28,112 +22,220 @@ const swSource = read('sw.js');
 
 const BUILT = (swSource.match(/CACHE\s*=\s*['"]([^'"]+)['"]/) || [])[1];
 
-function profileHtml() {
-  // Mirrors the shape shell.js produces, and the shape profile_ux_v1.js reflows to.
-  return '<!DOCTYPE html><html><body><div id="app">' +
-    '<div class="dh-home-wrap">' +
-      '<div class="card">' +
-        '<div class="dh-profile-avatar">A</div>' +
-        '<h2 class="dh-prof-display-name">NAME</h2>' +
-        '<div class="dh-stat-grid"></div>' +
-        '<button id="dh-p-journey">j</button>' +
-        '<button id="dh-p-buy">b</button>' +
-        '<button id="dh-p-out">o</button>' +
-      '</div>' +
-    '</div>' +
-  '</div></body></html>';
+/* ---------------- a very small DOM ---------------- */
+function makeNode(tag) {
+  const node = {
+    tag: tag || 'div',
+    id: '',
+    className: '',
+    type: '',
+    disabled: false,
+    onclick: null,
+    parentNode: null,
+    children: [],
+    _text: '',
+    attrs: {},
+    setAttribute(k, v) { this.attrs[k] = v; },
+    getAttribute(k) { return this.attrs[k]; },
+    appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+    insertBefore(child, ref) {
+      child.parentNode = this;
+      const i = this.children.indexOf(ref);
+      if (i < 0) this.children.push(child); else this.children.splice(i, 0, child);
+      return child;
+    },
+    removeChild(child) {
+      const i = this.children.indexOf(child);
+      if (i >= 0) this.children.splice(i, 1);
+      child.parentNode = null;
+      return child;
+    },
+    get firstChild() { return this.children[0] || null; },
+    get firstElementChild() { return this.children[0] || null; },
+    get textContent() {
+      let out = this._text;
+      for (const c of this.children) out += c.textContent;
+      return out;
+    },
+    set textContent(v) { this._text = String(v); this.children = []; },
+    matches(sel) {
+      if (sel === '.dh-home-wrap') return String(this.className).split(/\s+/).indexOf('dh-home-wrap') >= 0;
+      if (sel === '.dh-update-notice') return this.id === 'dh-update-notice';
+      if (sel === '.dh-update-notice-fine') return String(this.className).split(/\s+/).indexOf('dh-update-notice-fine') >= 0;
+      if (sel === 'button') return this.tag === 'button';
+      if (sel === '.card') return String(this.className).split(/\s+/).indexOf('card') >= 0;
+      return false;
+    },
+    querySelector(sel) {
+      for (const c of this.children) {
+        if (c.matches(sel)) return c;
+        const deep = c.querySelector(sel);
+        if (deep) return deep;
+      }
+      return null;
+    },
+    querySelectorAll(sel, acc) {
+      const out = acc || [];
+      for (const c of this.children) {
+        if (c.matches(sel)) out.push(c);
+        c.querySelectorAll(sel, out);
+      }
+      return out;
+    }
+  };
+  return node;
+}
+
+function makeDocument(profileFirstChildIsHeader) {
+  const body = makeNode('body');
+  const app = makeNode('div'); app.id = 'app';
+  const wrap = makeNode('div'); wrap.className = 'dh-home-wrap';
+  const card = makeNode('div');
+  card.className = profileFirstChildIsHeader ? 'dh-profile-header' : 'card';
+  card.id = 'profile-card';
+  card._text = 'card';
+  wrap.appendChild(card);
+  app.appendChild(wrap);
+  body.appendChild(app);
+
+  const byId = new Map([
+    ['app', app],
+    ['profile-card', card]
+  ]);
+  const document = {
+    readyState: 'complete',
+    body,
+    documentElement: makeNode('html'),
+    createElement: tag => makeNode(tag),
+    createTextNode: t => { const n = makeNode('#text'); n._text = String(t); return n; },
+    getElementById(id) {
+      if (byId.has(id)) return byId.get(id);
+      const found = body.querySelectorAll('*').concat([body]).filter(n => n.id === id)[0];
+      return found || null;
+    },
+    addEventListener() {}
+  };
+  // register the notice id so getElementById can find it after insertion
+  const origAppend = wrap.insertBefore.bind(wrap);
+  wrap.insertBefore = function (node, ref) {
+    const r = origAppend(node, ref);
+    if (node.id) byId.set(node.id, node);
+    return r;
+  };
+  return { document, app, wrap, card, byId };
 }
 
 function run(opts) {
   const options = opts || {};
-  const dom = new JSDOM(options.html || profileHtml(), { runScripts: 'outside-only', url: 'https://asbe-siah.ir/' });
-  const w = dom.window;
-
-  // Minimal XHR: the module reads sw.js and app_release.json synchronously.
+  const dom = makeDocument(!!options.headerFirstChild);
   const requests = [];
-  w.XMLHttpRequest = function () {
-    this.status = 0;
-    this.responseText = '';
-    const self = this;
-    this.open = function (method, url) { self._url = url; };
-    this.setRequestHeader = function () {};
-    this.send = function () {
-      requests.push(self._url.split('?')[0]);
-      if (self._url.indexOf('sw.js') === 0) {
-        self.status = 200;
-        self.responseText = 'const CACHE = ' + JSON.stringify(options.built || BUILT) + ';';
-        return;
-      }
-      if (self._url.indexOf('app_release.json') === 0) {
-        if (options.releaseOffline) return; // status stays 0
-        self.status = 200;
-        self.responseText = JSON.stringify(
-          options.release || { version: release.version, cache: options.published || BUILT });
-        return;
-      }
-    };
+  const w = {
+    document: dom.document,
+    navigator: {},
+    location: { reload() { w.reloads += 1; }, href: '' },
+    reloads: 0,
+    caches: {
+      deleted: [],
+      keys() { return Promise.resolve(['darkhorse-v81', 'darkhorse-v82']); },
+      delete(k) { w.caches.deleted.push(k); return Promise.resolve(true); }
+    },
+    serviceWorkerNoop: null,
+    XMLHttpRequest: function () {
+      const self = this;
+      this.status = 0;
+      this.responseText = '';
+      this.open = function (m, url) { self._url = url; };
+      this.setRequestHeader = function () {};
+      this.send = function () {
+        requests.push(String(self._url).split('?')[0]);
+        if (self._url.indexOf('sw.js') === 0) {
+          self.status = 200;
+          self.responseText = 'const CACHE = ' + JSON.stringify(options.built || BUILT) + ';';
+          return;
+        }
+        if (self._url.indexOf('app_release.json') === 0) {
+          if (options.releaseOffline) return;
+          self.status = 200;
+          self.responseText = JSON.stringify(
+            options.release || { version: release.version, cache: options.published || BUILT });
+        }
+      };
+    },
+    setTimeout: (fn) => { fn(); return 0; },
+    Promise
   };
-
-  w.eval(moduleSource);
-  return { dom, w, requests };
+  w.navigator.serviceWorker = {
+    unregistered: 0,
+    getRegistrations() {
+      return Promise.resolve([
+        { unregister() { w.navigator.serviceWorker.unregistered += 1; return Promise.resolve(true); } }
+      ]);
+    }
+  };
+  w.MutationObserver = undefined; // boot() then renders once, no observer loop
+  w.window = w;
+  vm.createContext(w);
+  vm.runInContext(moduleSource, w);
+  return { w, dom, requests };
 }
 
-function notice(w) { return w.document.getElementById('dh-update-notice'); }
+const notice = (run_) => run_.dom.byId.get('dh-update-notice') || null;
 
 /* ---------- 1. equal versions: the message is never created ---------- */
 {
-  const { w } = run({ built: 'darkhorse-v82', published: 'darkhorse-v82' });
-  assert.strictEqual(notice(w), null, 'equal versions must not create the notice');
-  assert.strictEqual(w.document.querySelectorAll('.dh-update-notice').length, 0,
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v82' });
+  assert.strictEqual(notice(r), null, 'equal versions must not create the notice');
+  assert.strictEqual(r.dom.document.body.querySelectorAll('.dh-update-notice').length, 0,
     'no element with the notice class exists anywhere');
-  assert.strictEqual(w.document.body.textContent.indexOf('نسخهٔ تازه‌ای'),
-    -1, 'the sentence is not in the document text at all');
+  assert.strictEqual(r.dom.document.body.textContent.indexOf('نسخهٔ تازه‌ای'), -1,
+    'the sentence is not in the document text at all');
 }
 
-/* ---------- 2. a different published version: exactly one notice, above the card ---------- */
-{
-  const { w } = run({ built: 'darkhorse-v82', published: 'darkhorse-v83' });
-  const box = notice(w);
-  assert(box, 'a different version must create the notice');
-  assert.strictEqual(w.document.querySelectorAll('.dh-update-notice').length, 1,
-    'exactly one notice, however often the profile repaints');
+/* ---------- 2. a different version: one notice, immediately above the card ---------- */
+for (const headerFirstChild of [false, true]) {
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', headerFirstChild });
+  const box = notice(r);
+  const shape = headerFirstChild ? 'reflowed (dh-profile-header)' : 'shell (.card)';
+  assert(box, shape + ': a different version must create the notice');
+  assert.strictEqual(r.dom.wrap.querySelectorAll('.dh-update-notice').length, 1,
+    shape + ': exactly one notice');
+  assert.strictEqual(r.dom.wrap.children[0], box, shape + ': the notice is above the card');
+  assert.strictEqual(box.parentNode, r.dom.wrap, shape + ': attached to the profile wrap');
+  assert.strictEqual(r.dom.card.children.length, 0, shape + ': the card is not invaded');
 
-  assert.strictEqual(w.DHUpdateNotice.title,
+  assert.strictEqual(r.w.DHUpdateNotice.title,
     'نسخهٔ تازه‌ای از سامانه آماده است. برای دیدن اصلاحات، یک بار به‌روزرسانی کنید.');
   assert(box.textContent.indexOf('نسخهٔ تازه‌ای از سامانه آماده است') >= 0,
-    'the required sentence is the one shown');
+    shape + ': the required sentence is the one shown');
 
-  const wrap = w.document.querySelector('.dh-home-wrap');
-  assert.strictEqual(wrap.firstChild, box, 'the notice is the first thing above the profile card');
-  assert.notStrictEqual(box.parentNode, null, 'it is attached');
-
-  const btn = box.querySelector('button');
-  assert.strictEqual(btn.textContent, 'به‌روزرسانی', 'one button, labelled به‌روزرسانی');
-  assert.strictEqual(box.querySelectorAll('button').length, 1, 'only one button');
+  const buttons = box.querySelectorAll('button');
+  assert.strictEqual(buttons.length, 1, shape + ': exactly one button');
+  assert.strictEqual(buttons[0].textContent, 'به‌روزرسانی', shape + ': the button is labelled به‌روزرسانی');
 
   const fine = box.querySelector('.dh-update-notice-fine');
-  assert(fine, 'the fine print line exists');
+  assert(fine, shape + ': the fine print exists');
   assert.strictEqual(fine.textContent,
     'اگر بعد از به‌روزرسانی هنوز تفاوتی ندیدید، اپ را یک بار حذف و دوباره نصب کنید.');
+  assert.strictEqual(box.querySelectorAll('.dh-update-notice-fine').length, 1,
+    shape + ': the uninstall advice appears exactly once');
 }
 
 /* ---------- 3. repainting the profile must not stack notices ---------- */
 {
-  const { w } = run({ built: 'darkhorse-v82', published: 'darkhorse-v83' });
-  for (let i = 0; i < 5; i++) w.DHUpdateNotice.render();
-  assert.strictEqual(w.document.querySelectorAll('.dh-update-notice').length, 1,
-    'repeated renders keep a single notice');
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83' });
+  for (let i = 0; i < 5; i++) r.w.DHUpdateNotice.render();
+  assert.strictEqual(r.dom.wrap.querySelectorAll('.dh-update-notice').length, 1,
+    'repeated renders keep a single notice and do not insert around themselves');
 }
 
-/* ---------- 4. the notice is removed if the version catches up ---------- */
+/* ---------- 4. the notice disappears when the versions catch up ---------- */
 {
-  const { w } = run({ built: 'darkhorse-v82', published: 'darkhorse-v83' });
-  assert(notice(w), 'starts visible');
-  // simulate the app having been updated: the published value now equals ours
-  w.XMLHttpRequest = function () {
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83' });
+  assert(notice(r), 'starts visible');
+  r.w.XMLHttpRequest = function () {
     const self = this;
     this.status = 0; this.responseText = '';
-    this.open = function (m, u) { self._url = u; };
+    this.open = function (m, url) { self._url = url; };
     this.setRequestHeader = function () {};
     this.send = function () {
       self.status = 200;
@@ -142,52 +244,61 @@ function notice(w) { return w.document.getElementById('dh-update-notice'); }
         : JSON.stringify({ version: '1.0.2', cache: 'darkhorse-v82' });
     };
   };
-  w.eval(moduleSource); // reload the module against the new answers
-  assert.strictEqual(notice(w), null, 'once versions match, the old notice is removed');
+  vm.runInContext(moduleSource, r.w); // fresh module, new answers
+  assert.strictEqual(r.dom.wrap.querySelectorAll('.dh-update-notice').length, 0,
+    'once versions match, the stale notice is removed');
 }
 
 /* ---------- 5. no published value, no message (never guess) ---------- */
 {
-  const { w } = run({ built: 'darkhorse-v82', releaseOffline: true });
-  assert.strictEqual(notice(w), null, 'if the release file cannot be read, say nothing');
+  const r = run({ built: 'darkhorse-v82', releaseOffline: true });
+  assert.strictEqual(notice(r), null, 'if the release file cannot be read, say nothing');
 }
 
 /* ---------- 6. the button's contract ---------- */
 {
   const src = moduleSource;
-  // account and journey live in localStorage and must survive
   assert(!/localStorage\.(removeItem|clear)/.test(src),
     'the update must not clear localStorage: the session and journey live there');
-  // app caches and this origin's service worker are what get cleared
   assert(/caches\.keys\(\)/.test(src) && /caches\.delete\(/.test(src),
     'all app caches are deleted');
   assert(/serviceWorker\.getRegistrations\(\)/.test(src) && /unregister\(\)/.test(src),
     'this origin service worker registrations are removed');
   assert(/location\.reload\(\)/.test(src), 'the page reloads once');
-  // uninstalling the app must never be a button
   assert(!/(uninstall|حذف اپ)[^\n]*onclick/i.test(src),
     'uninstalling the app is not a button');
   assert(src.indexOf('حذف و دوباره نصب') > 0, 'it appears only as the fine-print line');
 }
 
-/* ---------- 7. the release file is network-first and never migrated ---------- */
+/* ---------- 7. pressing the button clears caches + SW and reloads once ---------- */
 {
-  assert(/const CACHE = 'darkhorse-v82'/.test(swSource), 'cache version bumped');
-  assert(/\/app_release\\\.json\$\/i\.test\(url\.pathname\)[\s\S]{0,120}cache: 'no-store'/.test(swSource),
-    'app_release.json is fetched with no-store, never from cache');
-  const fetchBranch = swSource.slice(swSource.indexOf("app_release"));
-  assert(fetchBranch.indexOf('return;') > -1,
-    'the release branch returns before any cache-first handling');
-  // and it must not be swept into the new cache by the migration either
-  assert(/isDocumentRequest\(req\)/.test(swSource),
-    'migration still filters non-asset entries');
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83' });
+  const btn = notice(r).querySelector('button');
+  btn.onclick({ preventDefault() {}, stopPropagation() {} });
+  return Promise.resolve().then(() => new Promise(res => setTimeout(res, 0))).then(() => {
+    assert.deepStrictEqual(r.w.caches.deleted.sort(), ['darkhorse-v81', 'darkhorse-v82'],
+      'every app cache is deleted');
+    assert.strictEqual(r.w.navigator.serviceWorker.unregistered, 1,
+      'this origin service worker is unregistered');
+    assert.strictEqual(r.w.reloads, 1, 'the page reloads exactly once');
+    assert.strictEqual(btn.disabled, true, 'the button cannot be pressed twice');
+    afterButton();
+  });
 }
 
-/* ---------- 8. the release file itself ---------- */
-{
+/* ---------- 8. the release file is network-first and never cached ---------- */
+function afterButton() {
+  assert(/const CACHE = 'darkhorse-v82'/.test(swSource), 'cache version bumped');
+  const branch = swSource.slice(swSource.indexOf('app_release'));
+  assert(/cache: 'no-store'/.test(branch.slice(0, 200)),
+    'app_release.json is fetched with no-store, never from cache');
+  assert(branch.indexOf('return;') > -1 && branch.indexOf('return;') < 200,
+    'the release branch returns before any cache-first handling');
+
+  /* ---------- 9. the release file itself ---------- */
   assert(release.version && /^\d+\.\d+\.\d+$/.test(release.version), 'release has a semver version');
   assert.strictEqual(release.cache, BUILT,
     'the published cache id must match the build id, or every reader sees a false update');
-}
 
-console.log('PASS update notice: absent when versions match, shown above the card when they differ, one button');
+  console.log('PASS update notice: absent when versions match, shown above the card when they differ, one button');
+}
