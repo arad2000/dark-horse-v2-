@@ -20,6 +20,7 @@ from urllib.parse import unquote, urlsplit
 DEFAULT_CONFIG = Path(__file__).with_name("public_allowlist.json")
 PUBLIC_JSON = frozenset({
     "manifest.json", "majors_catalog_ui_v1.json", "trait_map_v3.json",
+    "app_release.json",
     "data/micro_motives.json", "data/questions_v2.json", "data/trait_map_v3.json",
 })
 DENIED_NAMES = frozenset({"free_journey_mode.js", "CNAME", ".nojekyll"})

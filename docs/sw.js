@@ -1,8 +1,8 @@
-/* Dark Horse SW v81 — instant cached HTML shell + non-destructive cache migration.
+/* Dark Horse SW v82 — instant cached HTML shell + non-destructive cache migration.
  * Preserves previously cached static assets across SW upgrades instead of wiping
  * the user's cache on every version bump.
  */
-const CACHE = 'darkhorse-v81';
+const CACHE = 'darkhorse-v82';
 
 // One definition of "this is an HTML document", shared by the migration and the
 // fetch handler so the two can never drift apart.
@@ -103,6 +103,14 @@ self.addEventListener('fetch', function (e) {
         throw error; // Never substitute HTML or API data for a missing JS/JSON asset.
       }).finally(function () { clearTimeout(timer); });
     }));
+    return;
+  }
+
+  // The release descriptor decides whether the app says "a newer version is
+  // ready". It must never come from a cache: a stale answer would either hide a
+  // real update or invent one. Network only, with no cache fallback.
+  if (/\/app_release\.json$/i.test(url.pathname)) {
+    e.respondWith(fetch(req, { cache: 'no-store' }));
     return;
   }
 
