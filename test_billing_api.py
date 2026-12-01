@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import os
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from billing_api import create_payment_request, handle_payment_callback
-from billing_models import Entitlement, PremiumPlan, User
+from billing_models import Entitlement, Order, Payment, PremiumPlan, User
 from models import Base
 
 
@@ -102,6 +104,72 @@ class BillingApiTests(unittest.TestCase):
             self.assertEqual(result["credits_added"], 0)
             self.assertEqual(db.query(Entitlement).count(), 0)
 
+    def test_concurrent_success_and_non_ok_callbacks_leave_one_paid_entitlement(self):
+        with self.SessionLocal() as db:
+            created = create_payment_request(
+                db,
+                user_id=1,
+                callback_url="https://example.test/api/v1/billing/callback",
+                provider_name="mock",
+            )
+            db.commit()
+
+        start_together = Barrier(2)
+
+        def deliver_callback(callback_status: str, event_key: str) -> dict:
+            with self.SessionLocal() as db:
+                start_together.wait(timeout=10)
+                result = handle_payment_callback(
+                    db,
+                    order_public_id=created["order_id"],
+                    authority=created["authority"],
+                    status=callback_status,
+                    provider_name="mock",
+                    event_key=event_key,
+                    raw_callback={"Status": callback_status, "Authority": created["authority"]},
+                )
+                db.commit()
+                return result
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            success = executor.submit(
+                deliver_callback,
+                "OK",
+                "mock:evt:concurrent-success",
+            )
+            failure = executor.submit(
+                deliver_callback,
+                "NOK",
+                "mock:evt:concurrent-failure",
+            )
+            success.result(timeout=30)
+            failure.result(timeout=30)
+
+        # A late failure callback after the paid transaction is committed
+        # must also remain a no-op and report the existing paid entitlement.
+        with self.SessionLocal() as db:
+            late_failure = handle_payment_callback(
+                db,
+                order_public_id=created["order_id"],
+                authority=created["authority"],
+                status="NOK",
+                provider_name="mock",
+                event_key="mock:evt:late-failure",
+            )
+            db.commit()
+            self.assertTrue(late_failure["verified"])
+            self.assertEqual(late_failure["status"], "paid")
+
+        with self.SessionLocal() as db:
+            order = db.query(Order).filter(Order.public_id == created["order_id"]).one()
+            payment = db.query(Payment).filter(Payment.order_id == order.id).one()
+            entitlements = db.query(Entitlement).filter(Entitlement.order_id == order.id).all()
+
+            self.assertEqual(order.status, "paid")
+            self.assertEqual(payment.status, "verified")
+            self.assertEqual(len(entitlements), 1)
+            self.assertEqual(entitlements[0].credits_granted, 3)
+
     def test_invalid_callback_url_is_rejected(self):
         with self.SessionLocal() as db:
             with self.assertRaises(ValueError):
@@ -116,7 +184,6 @@ class BillingApiTests(unittest.TestCase):
                     callback_url="https://example.test/callback",
                     provider_name="client-supplied-unknown",
                 )
-
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
