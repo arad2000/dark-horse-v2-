@@ -145,6 +145,21 @@ class BillingApiTests(unittest.TestCase):
             success.result(timeout=30)
             failure.result(timeout=30)
 
+        # A late failure callback after the paid transaction is committed
+        # must also remain a no-op and report the existing paid entitlement.
+        with self.SessionLocal() as db:
+            late_failure = handle_payment_callback(
+                db,
+                order_public_id=created["order_id"],
+                authority=created["authority"],
+                status="NOK",
+                provider_name="mock",
+                event_key="mock:evt:late-failure",
+            )
+            db.commit()
+            self.assertTrue(late_failure["verified"])
+            self.assertEqual(late_failure["status"], "paid")
+
         with self.SessionLocal() as db:
             order = db.query(Order).filter(Order.public_id == created["order_id"]).one()
             payment = db.query(Payment).filter(Payment.order_id == order.id).one()
