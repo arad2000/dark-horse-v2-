@@ -270,7 +270,7 @@ async function testColdWarmOfflineOnline() {
   await Promise.all(offline.waiters);
 
   // Versioned JSON stays on the network/no-store path rather than the HTML cache-first branch.
-  const jsonUrl = 'https://asbe-siah.ir/docs/data/micro_motives.json?v=motives-1393-v1';
+  const jsonUrl = 'https://asbe-siah.ir/docs/data/micro_motives.json?v=motives-1393-v2';
   sw.setOnline('[{"code":"TEST-001"}]');
   const json = await sw.dispatch(jsonUrl);
   assert.strictEqual((await json.responsePromise).body, '[{"code":"TEST-001"}]');
