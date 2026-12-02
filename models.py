@@ -229,6 +229,19 @@ class UserFeedback(Base):
     would_recommend = Column(Boolean, nullable=True)
     contact_for_research = Column(Boolean, default=False, nullable=False)
     email = Column(String(255), nullable=True)
+
+    # Per-question signals. The columns above predate the ten-question form and
+    # hold overloaded values; these keep each answer in its own place so intent
+    # can be read without unpacking comments. All nullable: older rows have none.
+    would_recommend_verbatim = Column(String(16), nullable=True)   # yes / maybe / no
+    motivation_ranking = Column(String(16), nullable=True)          # need / dont_need
+    motivation_pay_individuality = Column(String(16), nullable=True)
+    motivation_pay_career = Column(String(16), nullable=True)
+    innovation_score = Column(Integer, nullable=True)
+    admission_usefulness = Column(Integer, nullable=True)
+    results_fit = Column(Integer, nullable=True)
+    payload = Column(Text, nullable=True)                          # normalized request
+
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     session = relationship("UserSession", back_populates="feedback")
