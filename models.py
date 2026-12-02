@@ -240,6 +240,9 @@ class UserFeedback(Base):
     innovation_score = Column(Integer, nullable=True)
     admission_usefulness = Column(Integer, nullable=True)
     results_fit = Column(Integer, nullable=True)
+    # Q5 on its own. Never derived from value_fit: that column also holds
+    # innovation scores on rows written by the older bridge.
+    career_interest = Column(Integer, nullable=True)
     payload = Column(Text, nullable=True)                          # normalized request
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())

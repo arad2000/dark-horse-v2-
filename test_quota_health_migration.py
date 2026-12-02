@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from commercial_api import quota_health
 
 ROOT = Path(__file__).resolve().parent
-HEAD = "0017_feedback_motivation_signals"
+HEAD = "0018_feedback_career_interest"
 
 
 class QuotaHealthMigrationTests(unittest.TestCase):

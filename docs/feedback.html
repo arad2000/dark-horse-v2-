@@ -460,7 +460,7 @@ document.getElementById('feedbackForm').addEventListener('submit', function(e) {
     all.push(data);
     localStorage.setItem('dh_feedbacks', JSON.stringify(all));
   } catch (_) {}
-  const FEEDBACK_API = 'https://asbe-siah.liara.run/api/v1/feedback';
+  const FEEDBACK_API = 'https://api.asbe-siah.ir/api/v1/feedback';
   submitBtn.disabled = true;
   submitHint.textContent = 'در حال ارسال به سرور…';
   fetch(FEEDBACK_API, {

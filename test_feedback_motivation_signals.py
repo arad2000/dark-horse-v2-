@@ -89,6 +89,33 @@ class MotivationSignalsTest(unittest.TestCase):
         self.assertEqual(rec.motivation_pay_individuality, "maybe")
         self.assertEqual(rec.motivation_pay_career, "no")
 
+    def test_career_interest_is_q5_and_never_value_fit(self):
+        """Q5 must be recoverable on its own, and must not be guessed."""
+        rec = normalize_feedback_body(in_app_body(q5=2, q10=4))
+        self.assertEqual(rec.career_interest, 2)
+        self.assertEqual(rec.innovation_score, 4)
+        # value_fit still prefers q5 for historical readers, which is exactly why
+        # it cannot be used to reconstruct q5.
+        self.assertEqual(rec.value_fit, 2)
+
+    def test_career_interest_is_missing_when_q5_was_not_answered(self):
+        """No invented answer: absent q5 stays None even if other answers exist.
+
+        Every other question is answered here on purpose — with only q10 present
+        a fallback to q10 would still produce None, so the test would pass while
+        the bug was live.
+        """
+        rec = normalize_feedback_body(in_app_body(
+            q1=4, q2=3, q3="no", q4=2, q6="no", q7="maybe", q8="yes", q10=4,
+        ))
+        self.assertIsNone(rec.career_interest)
+        self.assertEqual(rec.value_fit, 4)  # the fallback, not a Q5 answer
+        self.assertEqual(rec.major_fit, 4)  # q1 answered: a q1 fallback would leak
+
+    def test_career_interest_is_dropped_out_of_range(self):
+        rec = normalize_feedback_body(in_app_body(q5=9))
+        self.assertIsNone(rec.career_interest)
+
     def test_out_of_range_rating_is_dropped_not_clamped(self):
         """9 is not a 5. Recording it as 5 would invent a positive answer."""
         rec = normalize_feedback_body(in_app_body(q10=9, q4=0))
@@ -109,11 +136,12 @@ class WriterTest(unittest.TestCase):
         for field in ("would_recommend_verbatim", "motivation_ranking",
                       "motivation_pay_individuality", "motivation_pay_career",
                       "innovation_score", "admission_usefulness",
-                      "results_fit", "payload"):
+                      "results_fit", "career_interest", "payload"):
             self.assertIn(field, sig.parameters, field + " missing from save_feedback")
 
         source = inspect.getsource(OperationalStore.save_feedback)
-        for field in ("would_recommend_verbatim", "innovation_score", "payload"):
+        for field in ("would_recommend_verbatim", "innovation_score",
+                      "career_interest", "admission_usefulness", "payload"):
             self.assertIn(f'("{field}", {field})', source,
                           field + " is accepted but never assigned to the row")
 

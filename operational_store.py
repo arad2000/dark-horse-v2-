@@ -265,6 +265,7 @@ class OperationalStore:
         innovation_score: int | None = None,
         admission_usefulness: int | None = None,
         results_fit: int | None = None,
+        career_interest: int | None = None,
         payload: str | None = None,
     ) -> UserFeedback:
         if satisfaction_score is not None and not 1 <= satisfaction_score <= 5:
@@ -297,6 +298,7 @@ class OperationalStore:
                 ("innovation_score", innovation_score),
                 ("admission_usefulness", admission_usefulness),
                 ("results_fit", results_fit),
+                ("career_interest", career_interest),
                 ("payload", payload),
             ):
                 if value is not None:
