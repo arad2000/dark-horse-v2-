@@ -30,6 +30,7 @@
   }
 
   function clearLegacyProfileControls(card) {
+    removeSignupAlarm();
     var home = card.querySelector('#dh-p-home');
     if (home) home.remove();
     var exit = card.querySelector('#dh-p-exit');
@@ -91,6 +92,118 @@
     return box;
   }
 
+  // SIGNUP ALARM — admin profile only.
+  // One line: how many registrations arrived since the admin's last «دیدم».
+  // The bookmark is a server-side watermark; nothing is kept in localStorage.
+  // Read once per profile render, never on a timer.
+  var SIGNUP_ALARM_ID = 'dh-signup-alarm';
+
+  function adminToken() {
+    try {
+      var session = global.DHAuth && typeof global.DHAuth.getSession === 'function'
+        ? global.DHAuth.getSession()
+        : null;
+      return session && session.token ? String(session.token) : '';
+    } catch (_) { return ''; }
+  }
+
+  function apiBase() {
+    return text(global.API_BASE || 'https://api.asbe-siah.ir').replace(/\/$/, '');
+  }
+
+  function removeSignupAlarm() {
+    var node = el(SIGNUP_ALARM_ID);
+    if (node) node.remove();
+  }
+
+  function renderSignupAlarm(box, data) {
+    if (!box) return;
+    var count = data && Number(data.count) > 0 ? Number(data.count) : 0;
+    if (!count) { box.remove(); return; }
+
+    var names = (data.names || []).map(function (item) {
+      return item && item.name ? text(item.name) : '';
+    }).filter(Boolean);
+    var nameText = names.join('، ');
+    if (data.names_truncated) nameText += ' و بیشتر';
+
+    box.innerHTML =
+      '<span class="dh-signup-alarm-text">' +
+        escapeHtml(faDigits(count)) + ' ثبت‌نام جدید' +
+        (nameText ? ': ' + escapeHtml(nameText) : '') +
+      '</span>' +
+      '<button type="button" class="dh-signup-alarm-ack">دیدم</button>';
+
+    var ack = box.querySelector('.dh-signup-alarm-ack');
+    if (ack) {
+      ack.onclick = function () {
+        ack.disabled = true;
+        acknowledgeSignupAlarm(box, data && data.newest_user_id);
+      };
+    }
+  }
+
+  function faDigits(value) {
+    // Local on purpose: this build has no global dhFaNum, and the alarm must
+    // still read as Persian digits rather than falling back to Latin.
+    return String(value == null ? '' : value).replace(/\d/g, function (d) {
+      return '۰۱۲۳۴۵۶۷۸۹'[Number(d)];
+    });
+  }
+
+  function acknowledgeSignupAlarm(box, newestUserId) {
+    var token = adminToken();
+    if (!token) return;
+    fetch(apiBase() + '/api/v1/admin/signups/alarm/ack', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      // Acknowledge exactly what was shown, so a signup that lands while the
+      // profile is open is still counted next time.
+      body: JSON.stringify({ up_to_user_id: newestUserId == null ? null : newestUserId })
+    }).then(function (response) {
+      if (!response.ok) throw new Error('status');
+      return response.json();
+    }).then(function (data) {
+      renderSignupAlarm(box, data);
+    }).catch(function () {
+      var button = box.querySelector('.dh-signup-alarm-ack');
+      if (button) button.disabled = false;
+    });
+  }
+
+  function loadSignupAlarm(panel) {
+    if (!panel) return;
+    var token = adminToken();
+    if (!token) return;
+
+    var box = el(SIGNUP_ALARM_ID);
+    if (!box) {
+      box = document.createElement('div');
+      box.id = SIGNUP_ALARM_ID;
+      box.className = 'dh-signup-alarm hide';
+      box.setAttribute('role', 'status');
+      box.setAttribute('aria-live', 'polite');
+      var status = panel.querySelector('[data-admin-status]');
+      if (status && status.parentNode === panel) panel.insertBefore(box, status);
+      else panel.appendChild(box);
+    }
+
+    fetch(apiBase() + '/api/v1/admin/signups/alarm', {
+      headers: { Authorization: 'Bearer ' + token }
+    }).then(function (response) {
+      if (!response.ok) throw new Error('status');
+      return response.json();
+    }).then(function (data) {
+      renderSignupAlarm(box, data);
+      if (box.parentNode && box.classList.contains('hide') && Number(data && data.count) > 0) {
+        box.classList.remove('hide');
+      }
+    }).catch(function () {
+      box.remove();
+    });
+  }
+  // END SIGNUP ALARM
+
   function makeAdminPanel() {
     var panel = document.createElement('section');
     panel.className = 'dh-admin-panel';
@@ -129,6 +242,7 @@
       if (feedback) feedback.textContent = text(data && data.feedback_total != null ? data.feedback_total : '—');
       if (payments) payments.textContent = text(data && data.payments_total != null ? data.payments_total : '—');
       if (status) status.textContent = 'آمار سرور';
+      loadSignupAlarm(panel);
     } catch (_) {
       if (status) status.textContent = 'آمار موقتاً در دسترس نیست.';
     }

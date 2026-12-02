@@ -110,6 +110,9 @@ jobs:
       - name: Referral attribution and callback idempotency contracts
         run: python -m unittest -v test_referral_service.py
 
+      - name: Admin signup alarm contract
+        run: python -m unittest -v test_admin_signup_alarm.py
+
       - name: Setup Node.js for API security contract
         uses: actions/setup-node@v4
         with:

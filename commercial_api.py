@@ -313,7 +313,7 @@ def update_my_referral_code(
 @router.get("/runtime/quota-health")
 def quota_health(db: Session = Depends(get_db)) -> dict[str, object]:
     """Non-sensitive runtime check for deployment and migration verification."""
-    expected_revision = "0015_self_service_codes"
+    expected_revision = "0016_admin_signup_seen"
     try:
         ledger_table_exists = bool(db.bind and inspect(db.bind).has_table("journey_credit_consumptions"))
     except Exception:

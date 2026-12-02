@@ -216,3 +216,35 @@
   .dh-support-copy { font-size: .77rem; }
   .dh-support-link { padding: 6px 9px; font-size: .72rem; }
 }
+
+/* Signup alarm — one line, admin profile only. */
+.dh-signup-alarm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border: 1px solid rgba(212, 175, 55, .30);
+  border-radius: 12px;
+  background: rgba(212, 175, 55, .07);
+}
+.dh-signup-alarm-text { flex: 1 1 60%; min-width: 0; color: #f0c040; font-size: .78rem; line-height: 1.6; }
+.dh-signup-alarm-ack {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 9px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: .74rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: #f0c040;
+  color: #0a0a0f;
+}
+.dh-signup-alarm-ack:disabled { opacity: .55; cursor: default; }
+
+@media (max-width: 380px) {
+  .dh-signup-alarm { padding: 8px 10px; }
+  .dh-signup-alarm-text { font-size: .74rem; }
+}
