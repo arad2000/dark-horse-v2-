@@ -75,6 +75,10 @@ jobs:
         shell: bash
         run: node tests/test_admin_signup_alarm_ui.js
 
+      - name: Verify signup count on the profile tab
+        shell: bash
+        run: node tests/test_profile_signup_badge.js
+
       - name: Verify artifact layout
         shell: bash
         run: |

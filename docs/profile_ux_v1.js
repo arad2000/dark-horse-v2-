@@ -28,7 +28,9 @@
   }
 
   function isAdmin(user) {
-    return !!(user && (user.is_admin === true || user.role === 'admin'));
+    // The API accepts both roles (ADMIN_ROLES = {"admin", "support"}), so a
+    // support account must not be locked out of the panel the server grants it.
+    return !!(user && (user.is_admin === true || user.role === 'admin' || user.role === 'support'));
   }
 
   function removeLegacyProfileControls(card) {
@@ -167,6 +169,9 @@
       return response.json();
     }).then(function (data) {
       renderSignupAlarm(box, data);
+      // The tab badge carries the same number; clear it only now, on «دیدم»,
+      // so the count on the tab cannot outlive the acknowledgement.
+      try { if (global.DHSignupBadge) global.DHSignupBadge.clear(); } catch (_) {}
     }).catch(function () {
       var button = box.querySelector('.dh-signup-alarm-ack');
       if (button) button.disabled = false;

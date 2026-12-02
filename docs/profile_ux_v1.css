@@ -49,3 +49,26 @@
   .dh-signup-alarm { padding:8px 10px; }
   .dh-signup-alarm-text { font-size:.74rem; }
 }
+
+/* Signup count on the profile tab — visible before the tab is opened. */
+#dh-tabbar button[data-tab="profile"] { position: relative; }
+.dh-profile-signup-badge {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  margin-left: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: #e8453c;
+  color: #fff;
+  font-size: .68rem;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0,0,0,.45);
+}
