@@ -86,6 +86,15 @@ def list_feedback(db: Session, actor: User, *, limit: int = 50) -> list[dict]:
                 "satisfaction_score": row.satisfaction_score,
                 "accuracy_rating": row.accuracy_rating,
                 "would_recommend": row.would_recommend,
+                # Per-question signals. These answer "what does this person
+                # actually want", which the averages cannot.
+                "would_recommend_verbatim": getattr(row, "would_recommend_verbatim", None),
+                "motivation_ranking": getattr(row, "motivation_ranking", None),
+                "motivation_pay_individuality": getattr(row, "motivation_pay_individuality", None),
+                "motivation_pay_career": getattr(row, "motivation_pay_career", None),
+                "innovation_score": getattr(row, "innovation_score", None),
+                "admission_usefulness": getattr(row, "admission_usefulness", None),
+                "results_fit": getattr(row, "results_fit", None),
                 "contact_for_research": bool(getattr(row, "contact_for_research", False)),
                 "email": getattr(row, "email", None),
                 "comments": row.comments,

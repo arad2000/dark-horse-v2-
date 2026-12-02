@@ -258,6 +258,14 @@ class OperationalStore:
         would_recommend: bool | None = None,
         contact_for_research: bool = False,
         email: str | None = None,
+        would_recommend_verbatim: str | None = None,
+        motivation_ranking: str | None = None,
+        motivation_pay_individuality: str | None = None,
+        motivation_pay_career: str | None = None,
+        innovation_score: int | None = None,
+        admission_usefulness: int | None = None,
+        results_fit: int | None = None,
+        payload: str | None = None,
     ) -> UserFeedback:
         if satisfaction_score is not None and not 1 <= satisfaction_score <= 5:
             raise ValueError("satisfaction_score must be 1..5")
@@ -279,6 +287,20 @@ class OperationalStore:
             row.would_recommend = would_recommend
             row.contact_for_research = contact_for_research
             row.email = email
+            # Per-question signals. Only written when supplied, so a caller using
+            # the older signature cannot blank values it never knew about.
+            for field, value in (
+                ("would_recommend_verbatim", would_recommend_verbatim),
+                ("motivation_ranking", motivation_ranking),
+                ("motivation_pay_individuality", motivation_pay_individuality),
+                ("motivation_pay_career", motivation_pay_career),
+                ("innovation_score", innovation_score),
+                ("admission_usefulness", admission_usefulness),
+                ("results_fit", results_fit),
+                ("payload", payload),
+            ):
+                if value is not None:
+                    setattr(row, field, value)
             db.flush()
             db.expunge(row)
             return row

@@ -31,6 +31,16 @@ class FeedbackRequest(BaseModel):
     submitted_at: str | None = None
     email: str | None = None
     contact_for_research: bool = False
+    # Raw answers the ten-question form collects. Declared as strings because the
+    # client sends the words the person chose, and normalising them to numbers
+    # here is exactly what lost the distinction between "maybe" and "yes".
+    would_recommend_verbatim: str | None = None
+    motivation_ranking: str | None = None
+    motivation_pay_individuality: str | None = None
+    motivation_pay_career: str | None = None
+    innovation_score: int | None = Field(default=None, ge=1, le=5)
+    admission_usefulness: int | None = Field(default=None, ge=1, le=5)
+    results_fit: int | None = Field(default=None, ge=1, le=5)
 
 
 MAX_FEEDBACK_PAYLOAD_BYTES = 32 * 1024
@@ -82,6 +92,51 @@ def _star(value: Any) -> int | None:
     return max(1, min(5, n))
 
 
+def _star_strict(value: Any) -> int | None:
+    """A 1..5 rating, or None. Never silently clamps.
+
+    ``_star`` clamps out-of-range answers down to 5, which turns a corrupted or
+    mis-scaled client value into a plausible-looking rating. For the per-question
+    signals that is worse than having no answer, so out-of-range is dropped and
+    left visible as missing.
+    """
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return None
+    if isinstance(value, bool):
+        return None
+    if not 1 <= n <= 5:
+        return None
+    return n
+
+
+def _choice(value: Any, allowed: tuple[str, ...]) -> str | None:
+    """Return the answer the person actually gave, or None.
+
+    Deliberately not mapped onto a scale: "maybe" is not a weak "yes", and
+    converting it loses exactly the information this is meant to keep.
+    """
+    if isinstance(value, str):
+        v = value.strip().lower()
+        if v in allowed:
+            return v
+    return None
+
+
+def _yes_no(value: Any) -> str | None:
+    """Keep a yes/no answer as a word, not as a boolean that cannot say "shaky"."""
+    if value is True:
+        return "yes"
+    if value is False:
+        return "no"
+    if isinstance(value, str):
+        v = value.strip().lower()
+        if v in ("yes", "no"):
+            return v
+    return None
+
+
 def _nps_from_yes_maybe_no(value: Any) -> int | None:
     if value == "yes":
         return 10
@@ -116,14 +171,26 @@ def normalize_feedback_body(body: dict[str, Any]) -> FeedbackRequest:
             comment_bits.append(f"value_answers={body.get('valueAnswers')}")
         if body.get("session_id"):
             comment_bits.append(f"client_session={body.get('session_id')}")
+        # Each question keeps its own home. The legacy columns below are still
+        # populated so existing readers keep working, but nothing is *only*
+        # available as an average or as text from here on.
         return FeedbackRequest(
             exam_code=body.get("exam_code"),
             suggested_major=body.get("suggested_major"),
+            # Historical columns, kept for compatibility.
             major_fit=_star(nested.get("q1")),
             motive_accuracy=_star(nested.get("q2")),
             strategy_fit=_star(nested.get("q4")),
             value_fit=_star(nested.get("q5")) or _star(nested.get("q10")),
             nps=_nps_from_yes_maybe_no(nested.get("q3")),
+            # Faithful, per-question signals.
+            results_fit=_star_strict(nested.get("q2")),
+            admission_usefulness=_star_strict(nested.get("q4")),
+            innovation_score=_star_strict(nested.get("q10")),
+            would_recommend_verbatim=_choice(nested.get("q3"), ("yes", "maybe", "no")),
+            motivation_ranking=_yes_no(nested.get("q6")),
+            motivation_pay_individuality=_choice(nested.get("q7"), ("yes", "maybe", "no")),
+            motivation_pay_career=_choice(nested.get("q8"), ("yes", "maybe", "no")),
             comments=" | ".join(comment_bits) if comment_bits else None,
             submitted_at=body.get("timestamp") or body.get("submitted_at"),
             contact_for_research=False,
@@ -166,14 +233,30 @@ def persist_feedback(req: FeedbackRequest) -> dict[str, Any]:
         },
         session_uuid=str(uuid4()),
     )
+    # "maybe" is not a yes. When the verbatim answer is known, only an explicit
+    # yes sets the boolean; otherwise fall back to the historical NPS rule so
+    # other callers keep their previous behaviour.
+    if req.would_recommend_verbatim is not None:
+        would_recommend = req.would_recommend_verbatim == "yes"
+    else:
+        would_recommend = req.nps is not None and req.nps >= 7
+
     row = store.save_feedback(
         session.id,
         satisfaction_score=satisfaction,
         accuracy_rating=accuracy,
         comments=comments,
-        would_recommend=(req.nps is not None and req.nps >= 7),
+        would_recommend=would_recommend,
         contact_for_research=bool(req.contact_for_research),
         email=(req.email or None),
+        would_recommend_verbatim=req.would_recommend_verbatim,
+        motivation_ranking=req.motivation_ranking,
+        motivation_pay_individuality=req.motivation_pay_individuality,
+        motivation_pay_career=req.motivation_pay_career,
+        innovation_score=req.innovation_score,
+        admission_usefulness=req.admission_usefulness,
+        results_fit=req.results_fit,
+        payload=json.dumps(payload, ensure_ascii=False),
     )
     return {
         "ok": True,
