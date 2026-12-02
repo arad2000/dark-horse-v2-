@@ -74,6 +74,22 @@ assert.ok(/دقت نتایج: 3/.test(html), 'the results-fit answer must be sho
 });
 assert.ok(/نوآوری: 4/.test(html), 'the innovation score must be visible');
 
+/* Q6 is an answer to a question, in the same vocabulary as the other answers.
+ * The form posts yes/no; nothing has ever written need/dont_need. Looking only
+ * for the latter turned a real answer into an em dash. */
+assert.ok(/نیاز به رتبه: خیر/.test(html),
+  'an answered Q6 must be shown, not dropped');
+
+const needRankHtml = renderRows([Object.assign({}, maybeRow, { motivation_ranking: 'yes' })]);
+assert.ok(/نیاز به رتبه: بله/.test(needRankHtml), 'a yes answer to Q6 must read بله');
+
+/* Rows written by an earlier build that used the wordier spelling still read. */
+const wordyRankHtml = renderRows([Object.assign({}, maybeRow, { motivation_ranking: 'need' })]);
+assert.ok(/نیاز به رتبه: بله/.test(wordyRankHtml), 'the legacy need spelling must still read بله');
+
+const unansweredHtml = renderRows([Object.assign({}, maybeRow, { motivation_ranking: null })]);
+assert.ok(/نیاز به رتبه: —/.test(unansweredHtml), 'an unanswered Q6 must show a dash');
+
 /* ---------------- older rows still render ---------------- */
 
 const legacyRow = {
