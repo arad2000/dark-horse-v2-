@@ -3,11 +3,24 @@
 No major-to-major distance, motive gate, Total, trait extraction or fallback.
 Engine/API/UI do not import this module. Caller supplies the complete active
 catalog via engine.majors_db. Approval required before runtime integration.
+
+A candidate qualifies only when *both* dimensions clear the threshold. The
+earlier rule was OR, which surfaced majors that matched the value axis alone —
+law next to vision science, for example — and that reads as implausible to
+the person reading it. Requiring both is the stricter, more defensible claim:
+the major is close to the user on strategy *and* on values, not on one axis
+standing in for the other.
+
+A dimension that cannot be scored (missing weights, incomplete answers) is
+unknown, and an unknown dimension never counts as a match, so such a major is
+not offered as an alternative at all. That is a deliberate consequence of the
+AND rule rather than a data gap being papered over; the coverage counters below
+report exactly how much of the catalog could be fully evaluated.
 """
 from math import isfinite
 from typing import Mapping
 
-METHOD = "user_strategy_or_value_gt70_v1"
+METHOD = "user_strategy_and_value_gt70_v1"
 THRESHOLD = 0.70
 LIMIT = 3
 LABELS = {
@@ -79,8 +92,14 @@ def build_strategy_value_alternatives(engine, sjt_answers, conjoint_choices, cur
     Missing data is unknown independently in each dimension, never score zero.
     Uniform rows/pairs retain existing scorer behavior; counts disclose their
     lack of discrimination, without inventing a new coverage threshold.
-    Sorting: both first, min(S,V) descending; single-axis by qualifying score;
-    exact ties by numeric ID only (stable display, not scientific superiority).
+
+    Qualification requires S > 0.70 AND V > 0.70, both strict and compared
+    unrounded. An unknown dimension cannot qualify, so a major whose weights
+    are missing on either side is never offered as an alternative.
+
+    Sorting: min(S,V) descending — the weaker axis decides, so a major strong
+    on both outranks one that only just clears the second threshold. Exact
+    ties by numeric ID only (stable display, not scientific superiority).
     """
     if type(current_major_id) is not int or current_major_id not in engine.majors_db:
         raise ValueError("current_major_id must identify an active catalog major")
@@ -105,10 +124,13 @@ def build_strategy_value_alternatives(engine, sjt_answers, conjoint_choices, cur
         evaluated += known == 2
         partial += known == 1
         unknown += known == 0
-        if not s["qualifies"] and not v["qualifies"]:
+        if not s["qualifies"] or not v["qualifies"]:
             continue
         candidate_count += 1
-        basis = "both" if s["qualifies"] and v["qualifies"] else "strategy" if s["qualifies"] else "value"
+        # With the AND rule every candidate clears both dimensions, so the
+        # basis is always "both". The per-dimension reasons stay in LABELS
+        # because the API/UI contract still carries a basis field.
+        basis = "both"
         items.append({
             "major_id": major_id,
             "major_name": major["name"],
@@ -127,10 +149,11 @@ def build_strategy_value_alternatives(engine, sjt_answers, conjoint_choices, cur
         })
 
     def ordering(item):
+        # Every candidate clears both dimensions, so rank by the weaker axis:
+        # a major that is strong on one side and barely over the line on the
+        # other is a weaker alternative than one that is strong on both.
         s, v = item["strategy"]["score"], item["value"]["score"]
-        both = item["basis"] == "both"
-        strength = min(s, v) if both else s if item["basis"] == "strategy" else v
-        return (0 if both else 1, -strength, item["major_id"])
+        return (0, -min(s, v), item["major_id"])
 
     items.sort(key=ordering)
     incomplete = partial > 0 or unknown > 0
