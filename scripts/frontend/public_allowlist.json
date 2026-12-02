@@ -53,6 +53,7 @@
     "poems.js",
     "post_auth_flow_policy.js",
     "privacy.html",
+    "profile_signup_badge.js",
     "profile_ux_v1.css",
     "profile_ux_v1.js",
     "purchase_ui_fix.js",
