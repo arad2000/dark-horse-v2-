@@ -33,6 +33,7 @@
 
   function removeLegacyProfileControls(card) {
     if (!card) return;
+    removeSignupAlarm();
     ['dh-p-home', 'dh-p-prem', 'dh-p-exit'].forEach(function (id) {
       var node = card.querySelector('#' + id);
       if (node) node.remove();
@@ -89,6 +90,121 @@
       break;
     }
   }
+
+  // SIGNUP ALARM — admin profile only.
+  // One line at the very top of the profile: how many people registered since
+  // the admin last pressed «دیدم», with their names.
+  // The bookmark is a server-side watermark (admin_signup_seen), so it holds
+  // across devices and survives clearing the browser cache. Nothing about it
+  // is kept in localStorage. Read once per profile render, never on a timer.
+  var SIGNUP_ALARM_ID = 'dh-signup-alarm';
+
+  function signupAlarmToken() {
+    try {
+      var session = global.DHAuth && typeof global.DHAuth.getSession === 'function'
+        ? global.DHAuth.getSession()
+        : null;
+      return session && session.token ? String(session.token) : '';
+    } catch (_) { return ''; }
+  }
+
+  function signupAlarmBase() {
+    return text(global.API_BASE || 'https://api.asbe-siah.ir').replace(/\/$/, '');
+  }
+
+  function faDigits(value) {
+    // This build has no global dhFaNum, so convert locally rather than
+    // falling back to Latin digits in a Persian UI.
+    return String(value == null ? '' : value).replace(/\d/g, function (d) {
+      return '۰۱۲۳۴۵۶۷۸۹'[Number(d)];
+    });
+  }
+
+  function removeSignupAlarm() {
+    var node = document.getElementById(SIGNUP_ALARM_ID);
+    if (node) node.remove();
+  }
+
+  function renderSignupAlarm(box, data) {
+    if (!box) return;
+    var count = data && Number(data.count) > 0 ? Number(data.count) : 0;
+    if (!count) { box.remove(); return; }
+
+    var names = (data.names || []).map(function (item) {
+      return item && item.name ? text(item.name) : '';
+    }).filter(Boolean);
+    var nameText = names.join('، ');
+    if (data.names_truncated) nameText += ' و بیشتر';
+
+    box.classList.remove('hide');
+    box.innerHTML =
+      '<span class="dh-signup-alarm-text">' +
+        escapeHtml(faDigits(count)) + ' نفر ثبت‌نام کرده' +
+        (nameText ? ': ' + escapeHtml(nameText) : '') +
+      '</span>' +
+      '<button type="button" class="dh-signup-alarm-ack">دیدم</button>';
+
+    var ack = box.querySelector('.dh-signup-alarm-ack');
+    if (ack) {
+      ack.onclick = function () {
+        ack.disabled = true;
+        acknowledgeSignupAlarm(box, data && data.newest_user_id);
+      };
+    }
+  }
+
+  function acknowledgeSignupAlarm(box, newestUserId) {
+    var token = signupAlarmToken();
+    if (!token) return;
+    fetch(signupAlarmBase() + '/api/v1/admin/signups/alarm/ack', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      // Acknowledge exactly what was shown, so a registration that arrives
+      // while the profile is open is still counted next time.
+      body: JSON.stringify({ up_to_user_id: newestUserId == null ? null : newestUserId })
+    }).then(function (response) {
+      if (!response.ok) throw new Error('status');
+      return response.json();
+    }).then(function (data) {
+      renderSignupAlarm(box, data);
+    }).catch(function () {
+      var button = box.querySelector('.dh-signup-alarm-ack');
+      if (button) button.disabled = false;
+    });
+  }
+
+  function ensureSignupAlarmBox(shell) {
+    // First child of the profile root: above avatar, name and stats, so the
+    // count is read before any scrolling.
+    var box = document.getElementById(SIGNUP_ALARM_ID);
+    if (box) return box;
+    box = document.createElement('div');
+    box.id = SIGNUP_ALARM_ID;
+    box.className = 'dh-signup-alarm hide';
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    if (shell && shell.firstChild) shell.insertBefore(box, shell.firstChild);
+    else if (shell) shell.appendChild(box);
+    return box;
+  }
+
+  function loadSignupAlarm(shell) {
+    if (!shell) return;
+    var token = signupAlarmToken();
+    if (!token) return;
+    var box = ensureSignupAlarmBox(shell);
+    fetch(signupAlarmBase() + '/api/v1/admin/signups/alarm', {
+      headers: { Authorization: 'Bearer ' + token }
+    }).then(function (response) {
+      if (!response.ok) throw new Error('status');
+      return response.json();
+    }).then(function (data) {
+      renderSignupAlarm(box, data);
+    }).catch(function () {
+      box.remove();
+    });
+  }
+  // END SIGNUP ALARM
 
   function makeAdminPanel() {
     var panel = document.createElement('section');
@@ -409,6 +525,8 @@
     var admin = isAdmin(user) ? makeAdminPanel() : null;
 
     wrap.innerHTML = '';
+    // The alarm is the first thing in the profile, before the header.
+    if (admin) ensureSignupAlarmBox(shell);
     shell.appendChild(head);
     shell.appendChild(statsBox);
     if (lastBox) shell.appendChild(lastBox);
@@ -421,7 +539,10 @@
     if (admin) shell.appendChild(admin);
     wrap.appendChild(shell);
 
-    if (admin) loadAdminUsers(admin);
+    if (admin) {
+      loadSignupAlarm(shell);
+      loadAdminUsers(admin);
+    }
   }
 
   function ensureAdminPanel() {

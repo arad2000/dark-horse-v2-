@@ -33,6 +33,11 @@
 .dh-admin-users-table td:nth-child(2) { color:#c9b56f; font-variant-numeric:tabular-nums; }
 .dh-admin-users-table tr:last-child td { border-bottom:0; }
 .dh-admin-status { margin:8px 0 0; color:#70695c; font-size:.66rem; line-height:1.5; text-align:center; }
+/* Signup alarm — one line, admin profile only, above the header. */
+.dh-signup-alarm { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:9px 12px; border:1px solid rgba(212,175,55,.30); border-radius:12px; background:rgba(212,175,55,.07); }
+.dh-signup-alarm-text { flex:1 1 60%; min-width:0; color:#f0c040; font-size:.78rem; line-height:1.6; }
+.dh-signup-alarm-ack { flex:0 0 auto; border:0; border-radius:9px; padding:6px 14px; font:inherit; font-size:.74rem; font-weight:700; cursor:pointer; background:#f0c040; color:#0a0a0f; }
+.dh-signup-alarm-ack:disabled { opacity:.55; cursor:default; }
 @media (max-width:380px) {
   .dh-profile-v2 { padding-bottom:16px; }
   .dh-profile-avatar-v2 { width:64px; height:64px; font-size:1.45rem; }
@@ -41,4 +46,6 @@
   .dh-profile-last .dh-last-row { padding:5px 0; }
   .dh-admin-users-table { min-width:280px; font-size:.74rem; }
   .dh-admin-users-table th,.dh-admin-users-table td { padding:8px 6px; }
+  .dh-signup-alarm { padding:8px 10px; }
+  .dh-signup-alarm-text { font-size:.74rem; }
 }
