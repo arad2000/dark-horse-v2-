@@ -113,6 +113,12 @@ jobs:
       - name: Admin signup alarm contract
         run: python -m unittest -v test_admin_signup_alarm.py
 
+      # The alternative selector decides which majors the results page offers.
+      # Neither this test nor the older discover-level one was ever run here,
+      # which is how an OR rule could regress without anyone noticing.
+      - name: Strategy/value alternatives contract
+        run: python -m unittest -v tests.test_strategy_value_alternatives
+
       - name: Setup Node.js for API security contract
         uses: actions/setup-node@v4
         with:
