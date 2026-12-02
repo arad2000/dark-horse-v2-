@@ -95,6 +95,7 @@ def list_feedback(db: Session, actor: User, *, limit: int = 50) -> list[dict]:
                 "innovation_score": getattr(row, "innovation_score", None),
                 "admission_usefulness": getattr(row, "admission_usefulness", None),
                 "results_fit": getattr(row, "results_fit", None),
+                "career_interest": getattr(row, "career_interest", None),
                 "contact_for_research": bool(getattr(row, "contact_for_research", False)),
                 "email": getattr(row, "email", None),
                 "comments": row.comments,

@@ -41,6 +41,8 @@ class FeedbackRequest(BaseModel):
     innovation_score: int | None = Field(default=None, ge=1, le=5)
     admission_usefulness: int | None = Field(default=None, ge=1, le=5)
     results_fit: int | None = Field(default=None, ge=1, le=5)
+    # Q5 "how much do you want to see the career future?" — its own answer.
+    career_interest: int | None = Field(default=None, ge=1, le=5)
 
 
 MAX_FEEDBACK_PAYLOAD_BYTES = 32 * 1024
@@ -185,6 +187,7 @@ def normalize_feedback_body(body: dict[str, Any]) -> FeedbackRequest:
             nps=_nps_from_yes_maybe_no(nested.get("q3")),
             # Faithful, per-question signals.
             results_fit=_star_strict(nested.get("q2")),
+            career_interest=_star_strict(nested.get("q5")),
             admission_usefulness=_star_strict(nested.get("q4")),
             innovation_score=_star_strict(nested.get("q10")),
             would_recommend_verbatim=_choice(nested.get("q3"), ("yes", "maybe", "no")),
@@ -256,6 +259,7 @@ def persist_feedback(req: FeedbackRequest) -> dict[str, Any]:
         innovation_score=req.innovation_score,
         admission_usefulness=req.admission_usefulness,
         results_fit=req.results_fit,
+        career_interest=req.career_interest,
         payload=json.dumps(payload, ensure_ascii=False),
     )
     return {
