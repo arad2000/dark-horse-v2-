@@ -71,6 +71,10 @@ jobs:
           print(f"ui_catalog_count={len(majors)} source_sha={catalog['source_sha']}")
           PY
 
+      - name: Verify admin signup alarm UI
+        shell: bash
+        run: node tests/test_admin_signup_alarm_ui.js
+
       - name: Verify artifact layout
         shell: bash
         run: |
