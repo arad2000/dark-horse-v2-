@@ -204,6 +204,19 @@ class SignupAlarmHttpTests(unittest.TestCase):
         self._make_user(name="Another Support", phone="09000000036", role="support")
         self.assertEqual(self._alarm().json()["count"], 1)
 
+    def test_the_number_equals_the_number_of_new_registrations(self):
+        """The number must read literally: 1 = one person, 2 = two people."""
+        for batch in (1, 2, 3):
+            names = ["Batch %d-%d" % (batch, i) for i in range(batch)]
+            for i, name in enumerate(names):
+                self._register(name, "0901%02d%03d" % (batch, i))
+            body = self._alarm().json()
+            self.assertEqual(body["count"], batch,
+                             "count must equal the number of new registrations")
+            self.assertEqual(sorted(n["name"] for n in body["names"]), sorted(names))
+            self._ack()
+            self.assertEqual(self._alarm().json()["count"], 0)
+
     # -- 3. after confirm the line is gone and stays gone ----------------
     def test_confirm_clears_and_refresh_does_not_bring_it_back(self):
         self._register("First", "09000000015")
@@ -272,21 +285,38 @@ class SignupAlarmHttpTests(unittest.TestCase):
         self.assertIn("/api/v1/admin/signups/alarm", block)
         self.assertIn("/ack", block)
         self.assertIn("دیدم", block)
+        # The number is the number of registrations: "۲ نفر ثبت‌نام کرده".
+        self.assertIn("' نفر ثبت‌نام کرده'", block)
 
         for banned in ("setInterval", "setTimeout", "requestAnimationFrame(",
                        "MutationObserver", "visibilitychange", "focus"):
             self.assertNotIn(banned, block,
                              f"the signup alarm must not poll or re-read ({banned})")
 
-        # It is called from the admin panel refresh, i.e. on profile render.
-        self.assertIn("loadSignupAlarm(", source)
+        # It is read once per profile render, before the admin stats.
+        self.assertIn("loadSignupAlarm(shell)", source)
         self.assertIn("loadAdminStats(admin)", source)
+        self.assertLess(source.index("loadSignupAlarm(shell)"),
+                        source.index("loadAdminStats(admin)"),
+                        "the alarm must load before the slower stats request")
+
+    def test_alarm_sits_above_the_header_so_it_is_seen_before_scrolling(self):
+        source = PROFILE_JS.read_text(encoding="utf-8")
+        # The box is inserted as the first child of the profile shell, before head.
+        self.assertIn("if (shell && shell.firstChild) shell.insertBefore(box, shell.firstChild);", source)
+        self.assertIn("if (admin) ensureSignupAlarmBox(shell);", source)
+        self.assertLess(source.index("if (admin) ensureSignupAlarmBox(shell);"),
+                        source.index("shell.appendChild(head);"),
+                        "the alarm box must be inserted before the profile header")
 
     def test_alarm_is_admin_only_in_the_client(self):
         source = PROFILE_JS.read_text(encoding="utf-8")
         # The panel, and therefore the alarm, is only built for admins.
         self.assertIn("if (isAdmin(user)) admin = makeAdminPanel();", source)
-        self.assertIn("if (admin) loadAdminStats(admin);", source)
+        self.assertIn("if (admin) {", source)
+        # The alarm request is guarded by the same admin-only branch.
+        self.assertIn("loadSignupAlarm(shell);", source)
+        self.assertIn("if (admin) ensureSignupAlarmBox(shell);", source)
 
     # -- 5. out of scope stays out of scope ------------------------------
     def test_feature_does_not_touch_engine_scoring_payment_or_quota(self):

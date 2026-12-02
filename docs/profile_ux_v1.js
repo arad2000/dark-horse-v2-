@@ -127,9 +127,10 @@
     var nameText = names.join('، ');
     if (data.names_truncated) nameText += ' و بیشتر';
 
+    box.classList.remove('hide');
     box.innerHTML =
       '<span class="dh-signup-alarm-text">' +
-        escapeHtml(faDigits(count)) + ' ثبت‌نام جدید' +
+        escapeHtml(faDigits(count)) + ' نفر ثبت‌نام کرده' +
         (nameText ? ': ' + escapeHtml(nameText) : '') +
       '</span>' +
       '<button type="button" class="dh-signup-alarm-ack">دیدم</button>';
@@ -171,22 +172,27 @@
     });
   }
 
-  function loadSignupAlarm(panel) {
-    if (!panel) return;
+  function ensureSignupAlarmBox(shell) {
+    // Sits above the header, so the count is read before scrolling —
+    // «before opening» the profile details, not buried under them.
+    var box = el(SIGNUP_ALARM_ID);
+    if (box) return box;
+    box = document.createElement('div');
+    box.id = SIGNUP_ALARM_ID;
+    box.className = 'dh-signup-alarm hide';
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    if (shell && shell.firstChild) shell.insertBefore(box, shell.firstChild);
+    else if (shell) shell.appendChild(box);
+    return box;
+  }
+
+  function loadSignupAlarm(shell) {
+    if (!shell) return;
     var token = adminToken();
     if (!token) return;
 
-    var box = el(SIGNUP_ALARM_ID);
-    if (!box) {
-      box = document.createElement('div');
-      box.id = SIGNUP_ALARM_ID;
-      box.className = 'dh-signup-alarm hide';
-      box.setAttribute('role', 'status');
-      box.setAttribute('aria-live', 'polite');
-      var status = panel.querySelector('[data-admin-status]');
-      if (status && status.parentNode === panel) panel.insertBefore(box, status);
-      else panel.appendChild(box);
-    }
+    var box = ensureSignupAlarmBox(shell);
 
     fetch(apiBase() + '/api/v1/admin/signups/alarm', {
       headers: { Authorization: 'Bearer ' + token }
@@ -242,7 +248,6 @@
       if (feedback) feedback.textContent = text(data && data.feedback_total != null ? data.feedback_total : '—');
       if (payments) payments.textContent = text(data && data.payments_total != null ? data.payments_total : '—');
       if (status) status.textContent = 'آمار سرور';
-      loadSignupAlarm(panel);
     } catch (_) {
       if (status) status.textContent = 'آمار موقتاً در دسترس نیست.';
     }
@@ -345,6 +350,8 @@
     if (isAdmin(user)) admin = makeAdminPanel();
 
     wrap.innerHTML = '';
+    // The alarm is the first thing in the profile, before the header.
+    if (admin) ensureSignupAlarmBox(shell);
     shell.appendChild(head);
     shell.appendChild(statsBox);
     if (lastBox) shell.appendChild(lastBox);
@@ -355,7 +362,10 @@
     wrap.appendChild(shell);
 
     scrollProfileToTop();
-    if (admin) loadAdminStats(admin);
+    if (admin) {
+      loadSignupAlarm(shell);
+      loadAdminStats(admin);
+    }
   }
 
   function install() {

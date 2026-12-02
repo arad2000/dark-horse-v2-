@@ -17,6 +17,9 @@ EXPECTED_TABLES = {
     "payment_events", "admin_audit_logs", "journey_credit_consumptions",
     # referral attribution + commission (migrations 0012-0015)
     "referral_codes", "referral_marketers", "referral_signups", "referral_commissions",
+    # admin signup alarm bookmark (migration 0016). Holds one watermark row per
+    # admin; no phone, name or password hash is stored here.
+    "admin_signup_seen",
 }
 EXPECTED_COLUMNS = {
     "micro_motives": {"id", "code", "description_fa", "category", "intensity_level"},
