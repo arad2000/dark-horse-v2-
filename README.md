@@ -45,6 +45,14 @@ dark-horse-v2-/
 
 ---
 
+## نقش شاخهٔ main و راه‌اندازی
+
+۱) شاخهٔ `main` فقط منبع ظاهر سایت است.
+
+۲) سرور زنده از شاخهٔ `deploy/liara-commercial-sandbox` اجرا می‌شود. دستورهای `pip install` و `python main_v2.py` در `main` راه اجرای سرور نیستند.
+
+۳) فایل `micro_motives.json` در ریشهٔ `main` نسخهٔ قدیمی متن‌هاست و نباید جایگزین `docs/data/micro_motives.json` یا فایل شاخهٔ استقرار شود.
+
 ## نصب و راه‌اندازی
 
 ### ۱. کلون کردن پروژه
