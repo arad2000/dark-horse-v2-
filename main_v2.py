@@ -21,6 +21,7 @@ import admission_chance_api as admission_chance_api_module
 import commercial_api as commercial_api_module
 from commercial_api import router as commercial_router
 from dark_horse_engine_v2 import DarkHorseEngineV2
+from strategy_value_alternatives import attach_strategy_value_alternatives
 from feedback_api import router as feedback_router, legacy_router as feedback_legacy_router
 from ai_counsel_service import generate_counseling
 from ai_rate_limit import COUNSEL_RATE_LIMITER, DISCOVERY_RATE_LIMITER
@@ -600,9 +601,31 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request):
             request.conjoint_choices or {},
         )
 
+        # Result enrichment only. Ordering, fit_score, gates and quota are set below
+        # from the untouched engine output. A failure here must never fail discovery.
+        alternatives_failed = False
+        try:
+            enriched_majors = await asyncio.to_thread(
+                attach_strategy_value_alternatives, engine,
+                discovery.get("discovered_majors", []),
+                request.sjt_answers or {}, request.conjoint_choices or {},
+            )
+        except Exception as exc:
+            logger.warning("Strategy/value alternatives skipped: %s", exc)
+            alternatives_failed = True
+            enriched_majors = discovery.get("discovered_majors", [])
+        if alternatives_failed:
+            for item in enriched_majors:
+                fit = dict(item.get("individuality_fit") or {})
+                fit["strategy_value_alternatives"] = {
+                    "status": "insufficient_data", "reason": "alternatives_unavailable",
+                    "items": [],
+                }
+                item["individuality_fit"] = fit
+
         recommendations = []
         incomplete = list(discovery.get("incomplete_assessments", []))
-        for item in discovery.get("discovered_majors", []):
+        for item in enriched_majors:
             fit = item.get("individuality_fit", {}) or {}
             rec = {
                 "major_id": item.get("major_id"),
@@ -626,6 +649,7 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request):
                 rec["archetype"] = fit["archetype"]
             if fit.get("alternative_paths"):
                 rec["alternative_paths"] = fit["alternative_paths"]
+            rec["strategy_value_alternatives"] = fit.get("strategy_value_alternatives")
             recommendations.append(rec)
 
         recommendations.sort(key=lambda x: x["fit_score"], reverse=True)
