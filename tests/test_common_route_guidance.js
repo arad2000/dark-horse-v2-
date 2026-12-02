@@ -16,6 +16,6 @@ hints.forEach((hint, i) => {
 // Full app fingerprint excludes ONLY the three authorized guidance blocks.
 // Baseline includes separately tested, authorized S/V integration, result actions and one-time count emphasis.
 // Locks the surrounding application and the unchanged shared guidance.
-assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'), '187058baae3eed896427350f9123e6352fee93ed598fb847f2119f6c7bca38ae');
-assert(fs.readFileSync('docs/index.html', 'utf8').includes('&r=283&next-step='));
+assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'), '6d1ebe3e32d8a29b808524b17b922822a852adb7e2049bdee39b0406f2ea9a27');
+assert(fs.readFileSync('docs/index.html', 'utf8').includes('&r=284&next-step='));
 console.log('PASS: approved common guidance; every other byte of app.js unchanged');

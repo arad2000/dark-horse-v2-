@@ -308,11 +308,11 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request):
                 "recommendations": recommendations,
                 "method": {
                     **discovery.get("method", {}),
-                    "alternative_path_formula": "S > 0.70 OR V > 0.70; both first; max 3; exclude current major",
+                    "alternative_path_formula": "S > 0.70 AND V > 0.70; weakest axis ranks; max 3; exclude current major",
                     "alternative_path_method": ALTERNATIVES_METHOD,
                     "features": [f for f in discovery.get("method", {}).get("features", [])
                                  if "مسیرهای جایگزین" not in f]
-                                + ["آلترناتیو بر اساس پاسخ‌های راهبردی یا ارزشی همان کاربر"],
+                                + ["آلترناتیو بر اساس پاسخ‌های راهبردی و ارزشی همان کاربر"],
                 },
                 "summary": discovery.get("summary", {}),
                 "next_step": discovery.get("next_step", ""),

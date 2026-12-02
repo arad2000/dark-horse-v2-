@@ -3282,7 +3282,7 @@ async function fetchWithRetry(url, options, maxRetries = 3) {
 // ==================== DISPLAY RESULTS (نسخه نهایی با UI/UX بهبودیافته) ====================
 
 function renderStrategyValueAlternativesHTML(selection) {
-  if (!selection || selection.method !== 'user_strategy_or_value_gt70_v1') {
+  if (!selection || selection.method !== 'user_strategy_and_value_gt70_v1') {
     return '<p class="dh-stage-hint">برای این نتیجه، پیشنهاد مبتنی بر راهبرد و ارزش ثبت نشده است؛ محاسبهٔ تازه لازم است.</p>';
   }
   const rows = Array.isArray(selection.items) ? selection.items.slice(0, 3) : [];
@@ -3295,11 +3295,11 @@ function renderStrategyValueAlternativesHTML(selection) {
     return label + ': ' + escapeHtml(dhFaNum(Number((data.score * 100).toFixed(2)))) + '٪ — ' +
       (data.qualifies ? 'بالاتر از آستانه' : 'از آستانه عبور نکرده است');
   }
-  let html = '<section style="margin:10px 0;"><h4>گزینه‌های هم‌راستا با پاسخ‌های راهبردی یا ارزشی</h4>';
+  let html = '<section style="margin:10px 0;"><h4>گزینه‌های هم‌راستا با پاسخ‌های راهبردی و ارزشی</h4>';
   if (!rows.length) {
     html += '<p>' + (selection.status === 'insufficient_data'
       ? 'اطلاعات کافی برای بررسی سازگاری این بخش موجود نیست.'
-      : 'در بخش‌های قابل‌بررسی، رشته‌ای با امتیاز بالاتر از ۷۰٪ پیدا نشد.') + '</p>';
+      : 'در بخش‌های قابل‌بررسی، رشته‌ای که هم در راهبردها و هم در ارزش‌ها بالاتر از ۷۰٪ باشد پیدا نشد.') + '</p>';
   }
   rows.forEach(row => {
     if (!labels[row.basis]) return;
