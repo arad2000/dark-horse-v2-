@@ -42,7 +42,7 @@ const maybeRow = {
   id: 18, satisfaction_score: 3, accuracy_rating: 3,
   would_recommend: true,              // nps 7 => true, the old misleading value
   would_recommend_verbatim: 'maybe',  // what the person actually chose
-  results_fit: 3, innovation_score: 4,
+  results_fit: 3, innovation_score: 4, admission_usefulness: 4,
   motivation_ranking: 'no', motivation_pay_individuality: 'no', motivation_pay_career: 'no',
   comments: 'x', created_at: '2026-12-01T22:51:58'
 };
@@ -90,6 +90,23 @@ assert.ok(/نیاز به رتبه: بله/.test(wordyRankHtml), 'the legacy need
 const unansweredHtml = renderRows([Object.assign({}, maybeRow, { motivation_ranking: null })]);
 assert.ok(/نیاز به رتبه: —/.test(unansweredHtml), 'an unanswered Q6 must show a dash');
 
+/* ---------------- Q4 and Q5 have their own labels ---------------- */
+
+assert.ok(/مفید بودن شانس قبولی: 4/.test(html),
+  'Q4 admission usefulness must be printed, it is already returned by the API');
+
+/* Q5 must come from its own field, never from value_fit. */
+const q5Row = Object.assign({}, maybeRow, { career_interest: 2, value_fit: 5 });
+const q5Html = renderRows([q5Row]);
+assert.ok(/علاقه به آیندهٔ شغلی: 2/.test(q5Html), 'Q5 must be read from career_interest');
+assert.ok(!/علاقه به آیندهٔ شغلی: 5/.test(q5Html), 'value_fit must not be shown as the Q5 answer');
+
+/* A row that predates the column shows a dash rather than a guess. */
+const q5Legacy = Object.assign({}, maybeRow, { value_fit: 5 });
+assert.ok(/علاقه به آیندهٔ شغلی: —/.test(renderRows([q5Legacy])),
+  'a row without career_interest must show a dash, not a value_fit guess');
+assert.ok(renderRows([q5Legacy]).indexOf('value_fit') === -1);
+
 /* ---------------- older rows still render ---------------- */
 
 const legacyRow = {
@@ -102,4 +119,4 @@ assert.ok(/توصیه: بله/.test(legacyHtml),
 assert.ok(legacyHtml.indexOf('—') !== -1, 'missing new fields must show a dash, not "undefined"');
 assert.ok(legacyHtml.indexOf('undefined') === -1, 'no undefined may leak into the panel');
 
-console.log('PASS admin feedback: maybe ≠ yes, per-question signals shown, legacy rows safe');
+console.log('PASS admin feedback: maybe ≠ yes, per-question signals shown, Q4/Q5 labelled, legacy rows safe');

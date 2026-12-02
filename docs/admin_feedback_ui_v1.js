@@ -158,10 +158,16 @@
           return '—';
         };
         var score = function (v) { return v != null ? v : '—'; };
+        // Q5 gets its own label and its own field. `value_fit` is deliberately
+        // not shown here: the older bridge writes innovation scores into it when
+        // q5 is missing, so a number read from it is not reliably an answer to
+        // "how much do you want to see the career future?".
         var scores =
           'رضایت: ' + score(r && r.satisfaction_score) +
           ' · دقت نتایج: ' + score(r && r.results_fit) +
-          ' · توصیه: ' + recommend;
+          ' · توصیه: ' + recommend +
+          ' · مفید بودن شانس قبولی: ' + score(r && r.admission_usefulness) +
+          ' · علاقه به آیندهٔ شغلی: ' + score(r && r.career_interest);
         // Motivation signals: these are the ones that tell us whether the
         // product is wanted, which no single average can.
         var motivation =

@@ -107,7 +107,7 @@ async function loadAuth(fetchImpl) {
   assert.match(adminFeedbackSource, /پرداخت موفق/);
   assert.match(adminFeedbackSource, /payments_verified/);
   assert.doesNotMatch(adminFeedbackSource, /payments_total/);
-  assert.match(indexSource, /admin_feedback_ui_v1\.js\?v=4/);
+  assert.match(indexSource, /admin_feedback_ui_v1\.js\?v=5/);
   assert.match(commercialSource, /در حال اعطا/);
   assert.match(indexSource, /auth_api_client\.js\?v=\d+/);
 
