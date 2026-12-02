@@ -8,6 +8,20 @@
     if (!isFinite(n) || n < 1) return null;
     return Math.max(1, Math.min(5, Math.round(n)));
   }
+  // New per-question ratings are strict: invalid values remain missing rather
+  // than being clamped into a plausible answer.
+  function strictStar(fb, k) {
+    var raw = fb && fb[k];
+    if (raw === null || raw === undefined || raw === '') return null;
+    var n = Number(raw);
+    return isFinite(n) && Math.floor(n) === n && n >= 1 && n <= 5 ? n : null;
+  }
+  function choice(fb, k, allowed) {
+    var raw = fb && fb[k];
+    if (typeof raw !== 'string') return null;
+    var value = raw.trim().toLowerCase();
+    return allowed.indexOf(value) >= 0 ? value : null;
+  }
   function nps(v) {
     if (v === 'yes') return 10;
     if (v === 'maybe') return 7;
@@ -41,6 +55,15 @@
       strategy_fit: star(fb, 'q4'),
       value_fit: star(fb, 'q5') != null ? star(fb, 'q5') : star(fb, 'q10'),
       nps: nps(fb.q3),
+      // Per-question fields introduced by API PR #413. Send these explicitly:
+      // the previous bridge only sent legacy averages and comments.
+      would_recommend_verbatim: choice(fb, 'q3', ['yes', 'maybe', 'no']),
+      motivation_ranking: choice(fb, 'q6', ['yes', 'no']),
+      motivation_pay_individuality: choice(fb, 'q7', ['yes', 'maybe', 'no']),
+      motivation_pay_career: choice(fb, 'q8', ['yes', 'maybe', 'no']),
+      innovation_score: strictStar(fb, 'q10'),
+      admission_usefulness: strictStar(fb, 'q4'),
+      results_fit: strictStar(fb, 'q2'),
       comments: bits.length ? bits.join(' | ') : null,
       submitted_at: new Date().toISOString(),
       contact_for_research: false
