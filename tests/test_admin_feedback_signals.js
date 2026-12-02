@@ -1,0 +1,89 @@
+'use strict';
+/* The admin panel must show what the person answered, not a coerced value.
+ *
+ * The panel used to print "توصیه: بله" for anyone whose NPS was >= 7, which
+ * includes "شاید". It also labelled an average of four different questions as
+ * "دقت". Both are fixed here, and this test fails if either regresses.
+ *
+ * Dependency-free, like the other frontend tests: CI runs them with plain node.
+ */
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.join(__dirname, '..');
+const SRC = fs.readFileSync(path.join(ROOT, 'docs/admin_feedback_ui_v1.js'), 'utf8');
+
+/* Render one row through the panel's own formatting logic. */
+function renderRows(rows) {
+  const start = SRC.indexOf('list.innerHTML = rows.map(');
+  assert.ok(start !== -1, 'the row renderer must still exist');
+  const end = SRC.indexOf("}).join('');", start);
+  assert.ok(end !== -1);
+  const body = SRC.slice(start, end + "}).join('');".length);
+
+  const list = { innerHTML: '' };
+  const ctx = {
+    list,
+    rows,
+    text: (v) => String(v == null ? '' : v),
+    document: { getElementById: () => null },
+    console
+  };
+  vm.createContext(ctx);
+  vm.runInContext(body, ctx);
+  return list.innerHTML;
+}
+
+/* ---------------- the reported defect ---------------- */
+
+const maybeRow = {
+  id: 18, satisfaction_score: 3, accuracy_rating: 3,
+  would_recommend: true,              // nps 7 => true, the old misleading value
+  would_recommend_verbatim: 'maybe',  // what the person actually chose
+  results_fit: 3, innovation_score: 4,
+  motivation_ranking: 'no', motivation_pay_individuality: 'no', motivation_pay_career: 'no',
+  comments: 'x', created_at: '2026-12-01T22:51:58'
+};
+
+const html = renderRows([maybeRow]);
+assert.ok(html.indexOf('شاید') !== -1,
+  '"maybe" must be shown as شاید, not turned into بله');
+assert.ok(!/توصیه: بله/.test(html),
+  '"maybe" must not be displayed as a yes recommendation');
+
+/* An explicit yes still reads as بله. */
+const yesRow = Object.assign({}, maybeRow, { would_recommend_verbatim: 'yes' });
+assert.ok(/توصیه: بله/.test(renderRows([yesRow])), 'an explicit yes must still read بله');
+
+/* An explicit no reads as خیر. */
+const noRow = Object.assign({}, maybeRow, { would_recommend_verbatim: 'no' });
+assert.ok(/توصیه: خیر/.test(renderRows([noRow])), 'an explicit no must read خیر');
+
+/* ---------------- the misleading average ---------------- */
+
+assert.ok(!/· دقت: /.test(html),
+  'the blended average must not be labelled plainly as "دقت"; use دقت نتایج with its own field');
+assert.ok(/دقت نتایج: 3/.test(html), 'the results-fit answer must be shown');
+
+/* ---------------- motivation signals are visible ---------------- */
+
+['نیاز به رتبه', 'پرداخت برای فردیت', 'پرداخت برای آیندهٔ شغلی', 'نوآوری'].forEach((label) => {
+  assert.ok(html.indexOf(label) !== -1, 'the panel must show ' + label);
+});
+assert.ok(/نوآوری: 4/.test(html), 'the innovation score must be visible');
+
+/* ---------------- older rows still render ---------------- */
+
+const legacyRow = {
+  id: 17, satisfaction_score: 5, accuracy_rating: 5,
+  would_recommend: true, comments: 'old', created_at: '2026-11-30T10:00:00'
+};
+const legacyHtml = renderRows([legacyRow]);
+assert.ok(/توصیه: بله/.test(legacyHtml),
+  'a row without the verbatim field must fall back to the old boolean');
+assert.ok(legacyHtml.indexOf('—') !== -1, 'missing new fields must show a dash, not "undefined"');
+assert.ok(legacyHtml.indexOf('undefined') === -1, 'no undefined may leak into the panel');
+
+console.log('PASS admin feedback: maybe ≠ yes, per-question signals shown, legacy rows safe');

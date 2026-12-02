@@ -79,6 +79,10 @@ jobs:
         shell: bash
         run: node tests/test_profile_signup_badge.js
 
+      - name: Verify admin feedback signals
+        shell: bash
+        run: node tests/test_admin_feedback_signals.js
+
       - name: Verify artifact layout
         shell: bash
         run: |
