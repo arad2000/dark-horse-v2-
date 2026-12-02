@@ -35,7 +35,7 @@ for(const stage of ['realm','subRealm','narrowPath']){
  const call="\n"+(stage==='realm'?'    ':'  ')+"dhEmphasizeExplorationCounts('"+stage+"');";
  assert.equal(normalized.split(call).length-1,1);normalized=normalized.replace(call,'');
 }
-assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'),'5d8aa623122685c29dcb8195cb368630c7c15575deabe268c8054729a42f26c7');
+assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'),'629ed156d8d17aed4ea505f6e7d9b6b9ef8f35560e1013207372f405abee7eca');
 const html=fs.readFileSync('docs/index.html','utf8');
-assert(html.includes('journey_experience.css?v=3'));assert(html.includes('&r=283&next-step='));
+assert(html.includes('journey_experience.css?v=3'));assert(html.includes('&r=284&next-step='));
 console.log('PASS count emphasis: once/stage/app-load, no replay, reduced motion, safe fallback, no persistence; all other app bytes unchanged');

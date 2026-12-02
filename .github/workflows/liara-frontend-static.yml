@@ -34,6 +34,10 @@ jobs:
           set -euo pipefail
           for test in tests/test_*.js; do node "$test"; done
           bash scripts/ci/check_no_public_sanjesh_dumps.sh .
+          # The alternative selector is stdlib-only, and it decides what the
+          # results page shows. Nothing ran its tests before, which is how an
+          # OR rule could regress unnoticed.
+          python -m unittest -v tests.test_strategy_value_alternatives
 
       - name: Build public allowlist from this exact commit
         shell: bash
