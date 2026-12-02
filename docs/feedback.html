@@ -255,7 +255,10 @@ textarea { min-height: 96px; resize: vertical; }
   const horse = document.getElementById('horse');
   const submitBtn = document.getElementById('submitBtn');
   const submitHint = document.getElementById('submitHint');
-  const FEEDBACK_API = 'https://asbe-siah.liara.run/api/v1/feedback';
+  // The API lives at api.asbe-siah.ir. The old liara.run hostname resolves but
+  // serves nothing, so every submission from this page failed at the network
+  // layer before the request ever reached the feedback endpoint.
+  const FEEDBACK_API = 'https://api.asbe-siah.ir/api/v1/feedback';
 
   function toFa(n) {
     return String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
