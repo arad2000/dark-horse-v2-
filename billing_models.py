@@ -292,3 +292,31 @@ class ReferralSignup(Base):
     marketer_id = Column(Integer, ForeignKey("referral_marketers.id", ondelete="RESTRICT"), nullable=True)
     source = Column(String(32), nullable=False, default="register", server_default="register")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class AdminSignupSeen(Base):
+    """Where each admin has read the signup list up to.
+
+    One row per admin account. A signups "alarm" is not a count that gets
+    cleared: it is the distance between the newest registration and this
+    watermark. Confirming with «دیدم» raises the watermark to the newest
+    registration the admin was actually shown, so the line cannot come back
+    on refresh and a registration that lands mid-read is still counted next
+    time.
+
+    Server-side on purpose: a bookmark in localStorage would be per-device,
+    would vanish on cache clear and could not be trusted across sessions.
+
+    Stores no personal data: only the admin's own user id and a monotonic
+    user id watermark.
+    """
+
+    __tablename__ = "admin_signup_seen"
+    __table_args__ = (Index("idx_admin_signup_seen_admin", "admin_user_id", unique=True),)
+    id = Column(Integer, primary_key=True)
+    admin_user_id = Column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True)
+    # Highest users.id the admin has acknowledged. No phone, name or hash.
+    last_seen_user_id = Column(BigInteger, nullable=False, default=0, server_default="0")
+    seen_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())

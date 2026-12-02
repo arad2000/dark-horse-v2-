@@ -10,7 +10,7 @@ CSS = (ROOT / "docs" / "profile_ux_v1.css").read_text(encoding="utf-8")
 
 class ProfileUXContractTests(unittest.TestCase):
     def test_assets_are_loaded_after_shell_and_commercial_ui(self):
-        self.assertIn('profile_ux_v1.css?v=1', INDEX)
+        self.assertIn('profile_ux_v1.css?v=3', INDEX)
         # Only the load order matters here; the ?v= suffix is bumped on every
         # frontend edit, so it is deliberately not pinned.
         shell_pos = INDEX.index('shell.js?')

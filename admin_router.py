@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from admin_api import admin_grant_credits, admin_revoke_entitlement, dashboard_summary, list_feedback
 from admin_service import list_user_summary
+from admin_signup_alarm_service import acknowledge_signup_alarm, signup_alarm
 from auth_service import resolve_session
 from billing_models import User
 from database import get_db
@@ -331,4 +332,46 @@ def marketer_signups(
     try:
         return signups_of_marketer(db, actor, marketer_id=marketer_id)
     except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------------------
+# Signup alarm. One line, admin profile only, no personal data beyond a name.
+# The bookmark lives in the database (admin_signup_seen), never in the browser.
+# ---------------------------------------------------------------------------
+
+
+class SignupAlarmAckRequest(BaseModel):
+    # The newest users.id the admin was actually shown. Optional: without it
+    # the watermark moves to the current ceiling.
+    up_to_user_id: int | None = Field(default=None, ge=0)
+
+
+@router.get("/signups/alarm")
+def get_signup_alarm(actor: User = Depends(current_admin), db: Session = Depends(get_db)) -> dict:
+    """Read when the admin profile opens — not on a timer."""
+    try:
+        result = signup_alarm(db, actor)
+        db.commit()
+        return result
+    except PermissionError as exc:
+        db.rollback()
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@router.post("/signups/alarm/ack")
+def ack_signup_alarm(
+    req: SignupAlarmAckRequest | None = None,
+    actor: User = Depends(current_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    """«دیدم» — move the watermark forward. Idempotent, never backwards."""
+    try:
+        result = acknowledge_signup_alarm(
+            db, actor, up_to_user_id=(req.up_to_user_id if req else None)
+        )
+        db.commit()
+        return result
+    except PermissionError as exc:
+        db.rollback()
         raise HTTPException(status_code=403, detail=str(exc)) from exc
