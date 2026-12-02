@@ -147,6 +147,16 @@
           ? yesNo(r.would_recommend_verbatim)
           : (r && r.would_recommend ? 'بله' : 'خیر');
         var pay = function (v) { return v === 'yes' ? 'بله' : v === 'maybe' ? 'شاید' : v === 'no' ? 'خیر' : '—'; };
+        // Q6 asks «آیا به انتخاب رشته بر اساس رتبه هم نیاز داری؟» — an answer to a
+        // question, not a vocabulary of its own. The form sends yes/no, but this
+        // used to look only for need/dont_need, which nothing ever wrote, so a
+        // real answer rendered as an em dash. Accept both spellings instead of
+        // betting on one.
+        var needRank = function (v) {
+          if (v === 'yes' || v === 'need') return 'بله';
+          if (v === 'no' || v === 'dont_need') return 'خیر';
+          return '—';
+        };
         var score = function (v) { return v != null ? v : '—'; };
         var scores =
           'رضایت: ' + score(r && r.satisfaction_score) +
@@ -155,7 +165,7 @@
         // Motivation signals: these are the ones that tell us whether the
         // product is wanted, which no single average can.
         var motivation =
-          'نیاز به رتبه: ' + (r && r.motivation_ranking === 'need' ? 'بله' : r && r.motivation_ranking === 'dont_need' ? 'خیر' : '—') +
+          'نیاز به رتبه: ' + needRank(r && r.motivation_ranking) +
           ' · پرداخت برای فردیت: ' + pay(r && r.motivation_pay_individuality) +
           ' · پرداخت برای آیندهٔ شغلی: ' + pay(r && r.motivation_pay_career) +
           ' · نوآوری: ' + score(r && r.innovation_score);
