@@ -50,6 +50,15 @@ assert.ok(ALLOWLIST.files.indexOf('feedback.html') !== -1,
 assert.ok(fs.existsSync(path.join(ROOT, 'docs/feedback.html')),
   'the allowlisted page must exist');
 
+// There are two gates: the allowlist above and a hard-coded HTML set inside the
+// artifact builder. Listing the page in one but not the other is a silent
+// failure -- the build refuses, and the page still never ships.
+const BUILDER = read('scripts/frontend/build_public_artifact.py');
+const htmlGate = BUILDER.match(/\.html"\s+and\s+name not in\s*\{([^}]*)\}/);
+assert.ok(htmlGate, 'the artifact builder must still gate .html files');
+assert.ok(htmlGate[1].indexOf('feedback.html') !== -1,
+  'feedback.html must also be allowed by the artifact builder, not just the allowlist');
+
 /* ---------------- the form still asks for what the API accepts ----------------
  * Guard against a rewrite that silently drops a required rating.
  */
