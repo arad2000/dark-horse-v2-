@@ -62,9 +62,12 @@ const heroText = markup.slice(markup.indexOf('class="dh-mk2-hero"'), markup.inde
 const heroStrings = [...heroText.matchAll(/<(?:h2|p)[^>]*>(.*?)<\/(?:h2|p)>/g)].map(m => m[1].trim());
 assert.deepEqual(heroStrings, ['سفر اکتشافی', 'کشف رشته و شاخه بر اساس فردیت'],
   'the journey card carries a title and exactly one sentence, nothing else');
+// The brand line is the supervisor's sentence, verbatim, with the word فردیت
+// kept bold. It is not module copy and must not be rewritten into a slogan.
 const brand = markup.slice(markup.indexOf('class="dh-regal-brand"'), markup.indexOf('class="dh-fardiyat-ticker"'));
-assert.ok(!/بر اساس <strong/.test(brand), 'the brand line makes no product claim');
-assert.ok(brand.includes('اسب سیاه · هدایت تحصیلی'), 'the brand line is a name, not a pitch');
+assert.ok(brand.includes('هدایت تحصیلی و انتخاب رشته بر اساس <strong class="dh-fardiyat">فردیت</strong>'),
+  'the brand line reads exactly as approved, with فردیت bold');
+assert.ok(!brand.includes('اسب سیاه · هدایت تحصیلی'), 'the interim name-only line is gone');
 
 /* the sanjesh.org reference is one line, not a second feature card */
 assert.ok(markup.includes('dh-sanjesh-line'), 'the official link is a single line');

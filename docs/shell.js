@@ -704,7 +704,7 @@
           '</div>' +
           '<div class="dh-regal-en">DARK HORSE</div>' +
           '<div class="dh-regal-fa-row"><i></i><h1 class="dh-regal-fa">اسب سیاه</h1><i></i></div>' +
-          '<p class="dh-regal-tagline">اسب سیاه · هدایت تحصیلی</p>' +
+          '<p class="dh-regal-tagline">هدایت تحصیلی و انتخاب رشته بر اساس <strong class="dh-fardiyat">فردیت</strong></p>' +
         '</header>' +
 
         '<div class="dh-fardiyat-ticker" id="dh-fardiyat-ticker" aria-live="polite">' +
