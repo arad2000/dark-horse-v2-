@@ -366,7 +366,7 @@ async function testJourneyJsonDeadline() {
 
 async function testSlowStaticFallback() {
   const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
-  for (const pathname of ['spark_game.js?v=yehooyi-simple-v5',
+  for (const pathname of ['spark_game.js?v=yehooyi-simple-v6',
     'data/micro_motives.json', 'data/questions_v2.json', 'data/trait_map_v3.json', 'trait_map_v3.json']) {
     const sw = makeServiceWorker();
     const url = 'https://asbe-siah.ir/' + pathname;

@@ -30,7 +30,7 @@ function setup({ status = 200, hybrid = false, noThemes = false, noRoutes = fals
     };
   }
   const storage = new Map([
-    ['darkhorse_session_v2', 'unchanged journey'],
+    ['darkhorse_session_v2', JSON.stringify({ sessionId: 'j-1', likedCodes: ['MED-001'] })],
     ['dh_quota_charged_session_v1', 'unchanged charged session'],
     ['dh_local_quota_v1', 'unchanged quota']
   ]);
@@ -129,10 +129,39 @@ async function run() {
   assert.deepEqual(likedTexts.sort(), x.ctx.fixture.map(m => escape(m.description_fa)).sort(),
     'Liked list contains only the exact escaped spark texts');
   assert.ok(!result.includes('dh-lab-start-journey'), 'No paid-journey CTA inside free results');
+  // Each chosen spark must sit under its own narrow path, so it can be found by
+  // hand later. Asserting the words exist inside the path block, not just that
+  // the block exists.
+  const pathSparks = [...result.matchAll(/<div class="lab-path-spark">([\s\S]*?)<\/div>/g)].map(m => m[1]);
+  assert.ok(pathSparks.length > 0, 'chosen sparks must render under their narrow path');
+  for (const text of pathSparks) {
+    assert.ok(x.ctx.fixture.some(m => escape(m.description_fa) === text),
+      'a path-scoped spark must be one of the sparks that was actually chosen');
+  }
   assert.equal(x.requests.length, 1);
+  // The gap sentence must only name a realm the shipped journey has not picked.
+  const seeded = new Set(['MED-001']);
+  const idxAll = x.ctx.DHSparkGame.buildPathIndex();
+  const seededRealms = new Set();
+  seeded.forEach(code => (idxAll[code.slice(0, code.indexOf('-') + 1)] || [])
+    .forEach(h => seededRealms.add(h.realmId)));
+  const gapBlock = result.match(/<h3>در سفرت نیامده<\/h3><ul>([\s\S]*?)<\/ul>/);
+  if (gapBlock) {
+    for (const [id, title] of Object.entries(expected)) {
+      const listed = gapBlock[1].includes('محلهٔ ' + title);
+      assert.equal(listed, !seededRealms.has(id),
+        'gap list must match the seeded journey exactly, for ' + id);
+    }
+    assert.match(result, /این فقط دربارهٔ همین 6 کارت است/,
+      'the gap must be scoped to this small sample');
+  }
+  // The realm-gap sentence reads the journey; it must never write to it.
+  assert.equal(x.storage.get('darkhorse_session_v2'), JSON.stringify({ sessionId: 'j-1', likedCodes: ['MED-001'] }),
+    'the journey record must round-trip byte-identical');
   for (const [key, value] of x.originalStorage) assert.equal(x.storage.get(key), value);
+  // Only the lab's own record. No badge is awarded for tapping cards.
   assert.deepEqual([...x.storage.keys()].filter(k => !x.originalStorage.has(k)).sort(),
-    ['dh_spark_badges_v1', 'dh_spark_lab_v1']);
+    ['dh_spark_lab_v1']);
   x.ctx.DHSparkGame.close();
 
   const h = setup({ hybrid: true });

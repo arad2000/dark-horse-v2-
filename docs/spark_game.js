@@ -1,17 +1,15 @@
 /**
  * آزمایشگاه جرقه — نمونهٔ تصادفی خرده‌انگیزه‌ها از فایل‌های استاتیک همین سایت
- * روی امتیاز و likedCodes سفر اصلی اثر ندارد.
+ * روی سفر اصلی هیچ نمی‌نویسد: نه likedCodes، نه سهمیه.
  * ورودی UI: window.DHSparkGame.open()؛ مستقل از session، سهمیه و پرداخت سفر.
  */
 (function () {
   'use strict';
 
   var LAB_KEY = 'dh_spark_lab_v1';
-  var BADGE_KEY = 'dh_spark_badges_v1';
-  var DURATION_SEC = 60;
   var TARGET_CARDS = 6;
+  var WAVE_SIZE = 3;   // "every 3 sparks" — progress that only grows
   var motivesCache = null;
-  var timerId = null;
   var overlay = null;
   var loadGeneration = 0;
 
@@ -22,13 +20,6 @@
   }
   function saveLab(o) {
     try { localStorage.setItem(LAB_KEY, JSON.stringify(o)); } catch (e) {}
-  }
-
-  function loadBadges() {
-    try { return JSON.parse(localStorage.getItem(BADGE_KEY) || '[]'); } catch (e) { return []; }
-  }
-  function saveBadges(arr) {
-    try { localStorage.setItem(BADGE_KEY, JSON.stringify(arr)); } catch (e) {}
   }
 
   function ensureStyles() {
@@ -42,15 +33,21 @@
       '#dh-spark-lab .lab-title{font-size:1.08rem;font-weight:800;color:#f5efe2}',
       '#dh-spark-lab .lab-close{min-height:38px;background:#171a25;border:1px solid rgba(255,255,255,.14);color:#c8c3b7;border-radius:999px;padding:6px 15px;font-family:inherit;cursor:pointer}',
       '#dh-spark-lab .lab-note{font-size:.85rem;line-height:1.78;color:#b8b3a6;margin:0 0 14px;text-align:center}',
-      '#dh-spark-lab .lab-timer{text-align:center;font-size:1.55rem;font-weight:800;color:#f0c040;margin:8px 0 14px;letter-spacing:.03em}',
-      '#dh-spark-lab .lab-timer.warn{color:#ff8a6a}',
-      '#dh-spark-lab .lab-card{background:#171a25;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:22px 18px;min-height:148px;margin-bottom:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}',
+      // No countdown: progress accumulates and is never taken away.
+      '#dh-spark-lab .lab-meter{text-align:center;font-size:.86rem;font-weight:700;color:#f0c040;margin:2px 0 10px;letter-spacing:.02em}',
+      '#dh-spark-lab .lab-wrap-full{display:flex;flex-direction:column;min-height:calc(100vh - 130px);min-height:calc(100dvh - 130px)}',
+      '#dh-spark-lab .lab-card-full{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:46vh;padding:28px 20px}',
+      '#dh-spark-lab .lab-question{font-size:.85rem!important;color:#b8b3a6!important;margin-bottom:16px!important}',
+      '#dh-spark-lab .lab-spark{font-size:1.16rem!important;line-height:2!important;color:#f5efe2!important;font-weight:600}',
+      // Two choices, equal weight. Neither is painted as the correct answer.
+      '#dh-spark-lab .lab-actions-equal{gap:12px}',
+      '#dh-spark-lab .btn-choice{flex:1;min-height:54px;padding:14px 12px;border-radius:16px;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer;background:#1b1f2b;color:#e8e3d6;border:1px solid rgba(240,192,64,.32)!important;box-shadow:none}',
+      '#dh-spark-lab .btn-choice:active{background:#232838}',
+      '#dh-spark-lab .lab-card{background:#171a25;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:22px 18px;margin-bottom:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}',
       '#dh-spark-lab .lab-card p{margin:0;color:#f5efe2;font-size:1.02rem;line-height:1.9;text-align:center}',
       '#dh-spark-lab .lab-meta{text-align:center;font-size:.77rem;color:#9d988c;margin-top:12px}',
       '#dh-spark-lab .lab-actions{display:flex;gap:10px}',
       '#dh-spark-lab .lab-actions button{flex:1;min-height:48px;padding:12px;border-radius:14px;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer;border:none}',
-      '#dh-spark-lab .btn-like{background:linear-gradient(135deg,#d4af37,#f0c040);color:#15130b}',
-      '#dh-spark-lab .btn-skip{background:#1e2230;color:#c8c3b7;border:1px solid rgba(255,255,255,.12)!important}',
       '#dh-spark-lab .lab-progress{height:5px;background:#232736;border-radius:99px;margin-bottom:12px;overflow:hidden}',
       '#dh-spark-lab .lab-progress i{display:block;height:100%;background:linear-gradient(90deg,#d4af37,#f0c040);width:0%;transition:width .25s}',
       '#dh-spark-lab .lab-result{background:#151824;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:15px;margin:10px 0;text-align:right}',
@@ -58,7 +55,12 @@
       '#dh-spark-lab .lab-result ul{margin:0;padding-right:18px;color:#d6d1c4;line-height:1.85;font-size:.88rem}',
       '#dh-spark-lab .lab-empty{text-align:center;color:#b8b3a6;line-height:1.8;padding:20px}',
       '#dh-spark-lab .lab-cta{display:block;width:100%;min-height:48px;margin-top:12px;padding:12px;border-radius:14px;border:none;background:linear-gradient(135deg,#d4af37,#f0c040);color:#15130b;font-family:inherit;font-weight:700;font-size:.95rem;cursor:pointer}',
-      '#dh-spark-lab .lab-ghost{display:block;width:100%;min-height:46px;margin-top:8px;padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:#171a25;color:#c8c3b7;font-family:inherit;cursor:pointer}'
+      '#dh-spark-lab .lab-ghost{display:block;width:100%;min-height:46px;margin-top:8px;padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:#171a25;color:#c8c3b7;font-family:inherit;cursor:pointer}',
+      '#dh-spark-lab .lab-owned{color:#f5d472;text-align:center;font-size:.86rem;line-height:1.9;margin:0 0 10px}',
+      '#dh-spark-lab .lab-path-sparks{margin-top:7px;padding-right:12px;border-right:2px solid rgba(240,192,64,.25)}',
+      '#dh-spark-lab .lab-path-spark{font-size:.82rem;line-height:1.85;color:#b9b3a6;margin:4px 0}',
+      '#dh-spark-lab .lab-gap{border-color:rgba(240,192,64,.3)}',
+      '#dh-spark-lab .lab-disclaimer{font-size:.76rem;line-height:1.85;color:#8f8878;margin:8px 0 0}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -219,12 +221,7 @@
     return out;
   }
 
-  function stopTimer() {
-    if (timerId) { clearInterval(timerId); timerId = null; }
-  }
-
   function closeLab() {
-    stopTimer();
     if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
     overlay = null;
     if (window.DHShell && typeof window.DHShell.restoreSparkTab === 'function') {
@@ -254,19 +251,40 @@
         realmMeta[h.realmId] = h;
       });
     });
-    function top(scoreMap, metaMap, limit) {
-      return Object.keys(scoreMap)
-        .sort(function (a, b) { return scoreMap[b] - scoreMap[a]; })
+    function preferred(counter, metaMap, limit) {
+      return Object.keys(counter)
+        .sort(function (a, b) { return counter[b] - counter[a]; })
         .slice(0, limit)
         .map(function (id) {
-          return { id: id, count: scoreMap[id], meta: metaMap[id] };
+          return { id: id, count: counter[id], meta: metaMap[id] };
         });
     }
     return {
-      paths: top(pathScore, pathMeta, Object.keys(pathScore).length),
-      subs: top(subScore, subMeta, Object.keys(subScore).length),
-      realms: top(realmScore, realmMeta, Object.keys(realmScore).length)
+      paths: preferred(pathScore, pathMeta, Object.keys(pathScore).length),
+      subs: preferred(subScore, subMeta, Object.keys(subScore).length),
+      realms: preferred(realmScore, realmMeta, Object.keys(realmScore).length)
     };
+  }
+
+  /**
+   * What the learner's saved journey already contains, for one honest sentence.
+   *
+   * Read-only on purpose: this never writes `likedCodes`, never saves a session
+   * and never touches quota. The journey state lives in `darkhorse_session_v2`,
+   * which this lab does not own, so a missing or broken record simply means
+   * "unknown" and the sentence is left out rather than guessed.
+   */
+  function readJourneyLikedCodes() {
+    try {
+      var raw = localStorage.getItem('darkhorse_session_v2');
+      if (!raw) return null;
+      var saved = JSON.parse(raw);
+      var arr = saved && saved.likedCodes;
+      if (!Array.isArray(arr)) return null;
+      return arr.filter(function (c) { return typeof c === 'string'; });
+    } catch (_) {
+      return null;
+    }
   }
 
   function renderResult(state) {
@@ -282,8 +300,10 @@
     html += '<button type="button" class="lab-close" id="dh-lab-x">بستن</button></div>';
 
     if (!selectedCodes.length) {
-      html += '<div class="lab-empty">در این دقیقه هیچ جرقه‌ای انتخاب نشد.<br>می‌توانی دوباره امتحان کنی.</div>';
+      html += '<div class="lab-empty">این بار چیزی را انتخاب نکردی.<br>می‌توانی دوباره امتحان کنی.</div>';
     } else {
+      html += '<p class="lab-note lab-owned">این ' + selectedCodes.length +
+        ' جرقه را خودت انتخاب کردی؛ هیچ‌کدام تصادفی به تو نسبت داده نشد.</p>';
       html += '<div class="lab-result"><h3>جرقه‌هایی که انتخاب کردی (' + selectedCodes.length + ')</h3><ul>';
       selectedItems.forEach(function (m) {
         html += '<li>' + escapeHtml(m.description_fa || 'جرقهٔ انتخابی') + '</li>';
@@ -308,14 +328,55 @@
         });
         html += '</ul></div>';
       }
+      // The narrow path of the same spark, so it can be found by hand in the
+      // journey. Nothing is added to the journey from here.
+      var pathsBySpark = {};
+      selectedItems.forEach(function (m) {
+        var hit = completeHits(m.code, index)[0];
+        if (hit) pathsBySpark[m.code] = hit;
+      });
       if (agg.paths.length) {
         html += '<div class="lab-result"><h3>مسیرهای باریک</h3><ul>';
         agg.paths.forEach(function (r) {
           var m = r.meta || {};
-          html += '<li>' + (m.pathIcon || '') + ' <strong>' + escapeHtml(m.pathName || 'عنوان مسیر باریک در نقشهٔ استاتیک ثبت نشده') + '</strong>' +
-            ' <span style="color:#9d988c">— ' + escapeHtml(m.realmName || '') + '</span></li>';
+          var sparks = selectedItems.filter(function (item) {
+            var h = pathsBySpark[item.code];
+            return h && h.pathId === r.id;
+          });
+          html += '<li>' + (m.pathIcon || '') + ' <strong>' +
+            escapeHtml(m.pathName || 'عنوان مسیر باریک در نقشهٔ استاتیک ثبت نشده') + '</strong>' +
+            ' <span style="color:#9d988c">— ' + escapeHtml(m.realmName || '') + '</span>';
+          if (sparks.length) {
+            html += '<div class="lab-path-sparks">' + sparks.map(function (item) {
+              return '<div class="lab-path-spark">' + escapeHtml(item.description_fa || '') + '</div>';
+            }).join('') + '</div>';
+          }
+          html += '</li>';
         });
         html += '</ul></div>';
+      }
+
+      // One small, honest sentence: which realm came up in these few cards but is
+      // not in the current journey yet. The sample is small, so this is worded as
+      // an observation about six cards — never as a claim about who they are.
+      var journeyCodes = readJourneyLikedCodes();
+      if (journeyCodes) {
+        var journeyRealms = {};
+        journeyCodes.forEach(function (code) {
+          completeHits(code, index).forEach(function (h) { journeyRealms[h.realmId] = true; });
+        });
+        var unseen = agg.realms.filter(function (r) { return !journeyRealms[r.id]; });
+        if (unseen.length) {
+          html += '<div class="lab-result lab-gap"><h3>در سفرت نیامده</h3><ul>';
+          unseen.forEach(function (r) {
+            var m = r.meta || {};
+            html += '<li>' + (m.realmIcon || '') + ' ' +
+              escapeHtml(m.realmName || realmTitle(r.id)) + '</li>';
+          });
+          html += '</ul><p class="lab-disclaimer">این فقط دربارهٔ همین ' +
+            selectedCodes.length + ' کارت است، نه دربارهٔ تو. اگر خواستی، ' +
+            'خودت در سفر همان محله را باز کن.</p></div>';
+        }
       }
       html += '<p class="lab-note">اگر این جرقه‌ها را دوست داشتی، در سفر اکتشافی از همان محله‌ها و مسیرهای باریک وارد شو.</p>';
     }
@@ -329,12 +390,8 @@
     $('dh-lab-done').onclick = closeLab;
     $('dh-lab-again').onclick = function () { startSession(); };
 
-    // نشان ساده
-    var badges = loadBadges();
-    if (selectedCodes.length > 0 && badges.indexOf('lab_first') < 0) {
-      badges.push('lab_first');
-      saveBadges(badges);
-    }
+    // Nothing is awarded here. The six sparks the learner recognised as their
+    // own are the whole result; there is no tally to collect.
 
     saveLab({
       lastAt: Date.now(),
@@ -352,7 +409,6 @@
   }
 
   function startSession() {
-    stopTimer();
     ensureStyles();
     if (!overlay) {
       overlay = document.createElement('div');
@@ -380,36 +436,38 @@
         deck: deck,
         index: 0,
         liked: [],
-        likedItems: [],
-        left: DURATION_SEC
+        likedItems: []
       };
 
       function paint() {
-        if (state.left <= 0 || state.index >= state.deck.length) {
-          stopTimer();
+        if (state.index >= state.deck.length) {
           renderResult(state);
           return;
         }
         var card = state.deck[state.index];
         var pct = Math.round((state.index / state.deck.length) * 100);
-        var warn = state.left <= 10 ? ' warn' : '';
+        var waves = Math.floor(state.liked.length / WAVE_SIZE);
+        var waveLabel = state.liked.length
+          ? (state.liked.length + ' جرقه' + (waves ? ' · ' + waves + ' موج' : ''))
+          : 'شروع کن';
         overlay.innerHTML =
-          '<div class="lab-wrap"><p class="lab-note">اتفاقی ببین؛ خودت بگو چی بهت می‌چسبه.</p>' +
+          '<div class="lab-wrap lab-wrap-full">' +
             '<div class="lab-top">' +
               '<div class="lab-title">✦ یهویی</div>' +
               '<button type="button" class="lab-close" id="dh-lab-x">بستن</button>' +
             '</div>' +
-            '<p class="lab-note">از بیش از هزار خرده‌انگیزه، چند مورد تصادفی — ' +
-              'روی نتیجهٔ سفر اصلی اثر ندارد.</p>' +
-            '<div class="lab-timer' + warn + '" id="dh-lab-timer">' + state.left + ' ثانیه</div>' +
+            // Progress only ever grows. There is no clock to beat.
+            '<div class="lab-meter" id="dh-lab-meter">' + waveLabel + '</div>' +
             '<div class="lab-progress"><i style="width:' + pct + '%"></i></div>' +
-            '<div class="lab-card">' +
-              '<p>' + escapeHtml(card.description_fa || '') + '</p>' +
+            '<div class="lab-card lab-card-full">' +
+              '<p class="lab-question">چقدر دلت می‌خواهد این کار را بکنی؟</p>' +
+              '<p class="lab-spark">' + escapeHtml(card.description_fa || '') + '</p>' +
               '<div class="lab-meta">' + (state.index + 1) + ' از ' + state.deck.length + '</div>' +
             '</div>' +
-            '<div class="lab-actions">' +
-              '<button type="button" class="btn-skip" id="dh-lab-skip">جذبم نکرد</button>' +
-              '<button type="button" class="btn-like" id="dh-lab-like">جرقه زد ❤️</button>' +
+            // Equal visual weight: neither choice is painted as the right one.
+            '<div class="lab-actions lab-actions-equal">' +
+              '<button type="button" class="btn-choice" id="dh-lab-skip">به من نمی‌خورد</button>' +
+              '<button type="button" class="btn-choice" id="dh-lab-like">دلم می‌خواهد</button>' +
             '</div>' +
           '</div>';
 
@@ -429,18 +487,6 @@
       }
 
       paint();
-      timerId = setInterval(function () {
-        state.left--;
-        var el = $('dh-lab-timer');
-        if (el) {
-          el.textContent = Math.max(0, state.left) + ' ثانیه';
-          if (state.left <= 10) el.classList.add('warn');
-        }
-        if (state.left <= 0) {
-          stopTimer();
-          renderResult(state);
-        }
-      }, 1000);
     }).catch(function () {
       if (overlay !== sessionOverlay || generation !== loadGeneration) return;
       overlay.innerHTML = '<div class="lab-wrap"><p class="lab-empty">خطا در بارگذاری.</p>' +
