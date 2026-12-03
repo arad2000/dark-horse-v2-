@@ -109,7 +109,11 @@ async function run() {
   for (const title of Object.values(expected)) assert.ok(result.includes('محلهٔ ' + title), title + ' must render without app.js');
   for (const id of Object.keys(expected)) assert.ok(!result.includes(id), 'Never expose realm ID ' + id);
   assert.ok(!/نزدیک|محلهٔ مرتبط|پیشنهاد تقریبی|دیتابیس/.test(result));
-  for (const heading of ['محله‌ها', 'گذرها', 'مسیرهای باریک']) assert.ok(result.includes('<h3>' + heading + '</h3>'));
+  // One entry route per spark, not three separate lists.
+  assert.ok(result.includes('<h3>از کجا وارد شوی</h3>'), 'the result must be a per-spark route');
+  for (const heading of ['محله‌ها', 'گذرها', 'مسیرهای باریک']) {
+    assert.ok(!result.includes('<h3>' + heading + '</h3>'), 'no separate ' + heading + ' list');
+  }
   const idx = x.ctx.DHSparkGame.buildPathIndex();
   for (const m of x.ctx.fixture) {
     const hits = Object.entries(idx).filter(([pref]) => m.code.startsWith(pref)).flatMap(([, hits]) => hits);
@@ -120,24 +124,28 @@ async function run() {
     }
   }
   assert.ok(!/یهویی رایگان است|نقشهٔ استاتیک شهرند|نه امتیاز یا تحلیل سروری/.test(result));
-  const selectedList = result.match(/<h3>جرقه‌هایی که انتخاب کردی \(6\)<\/h3><ul>([\s\S]*?)<\/ul>/);
-  assert.ok(selectedList, 'Selected sparks section must exist');
-  assert.ok(!/<ul>|گذر:|مسیر باریک:|محلهٔ/.test(selectedList[1]), 'No nested route metadata under liked items');
   const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const likedTexts = [...selectedList[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m => m[1]);
-  assert.deepEqual(likedTexts.sort(), x.ctx.fixture.map(m => escape(m.description_fa)).sort(),
-    'Liked list contains only the exact escaped spark texts');
-  assert.ok(!result.includes('dh-lab-start-journey'), 'No paid-journey CTA inside free results');
-  // Each chosen spark must sit under its own narrow path, so it can be found by
-  // hand later. Asserting the words exist inside the path block, not just that
-  // the block exists.
-  const pathSparks = [...result.matchAll(/<div class="lab-path-spark">([\s\S]*?)<\/div>/g)].map(m => m[1]);
-  assert.ok(pathSparks.length > 0, 'chosen sparks must render under their narrow path');
-  for (const text of pathSparks) {
-    assert.ok(x.ctx.fixture.some(m => escape(m.description_fa) === text),
-      'a path-scoped spark must be one of the sparks that was actually chosen');
+  // Each chosen spark appears with its full chain: neighborhood → passage →
+  // narrow path → the spark text, in that order, in one block.
+  const chains = [...result.matchAll(/<div class="lab-chain">([\s\S]*?)<\/div><\/div>/g)].map(m => m[1]);
+  assert.equal(chains.length, 6, 'one chain per chosen spark');
+  const chainSparkTexts = [];
+  for (const chain of chains) {
+    const labels = [...chain.matchAll(/class="lab-chain-label">([^<]*)</g)].map(m => m[1]);
+    assert.deepEqual(labels, ['محله', 'گذر', 'مسیر باریک', 'جرقه'],
+      'the chain must run neighborhood → passage → path → spark');
+    const values = [...chain.matchAll(/class="lab-chain-value">([\s\S]*?)<\/span>/g)].map(m => m[1]);
+    assert.ok(/^\s*\S/.test(values[0].replace(/<[^>]*>/g, '')), 'neighborhood must be named');
+    assert.ok(values[1].trim().length > 0, 'passage must be named');
+    assert.ok(values[2].replace(/<[^>]*>/g, '').trim().length > 0, 'narrow path must be named');
+    chainSparkTexts.push(values[3]);
   }
+  assert.deepEqual(chainSparkTexts.sort(), x.ctx.fixture.map(m => escape(m.description_fa)).sort(),
+    'each chain ends with an exact chosen spark, and no spark is invented');
+  assert.ok(!result.includes('dh-lab-start-journey'), 'No paid-journey CTA inside free results');
+  // A spark whose chain cannot be completed must not appear at all.
+  assert.ok(!/lab-chain-value"><\/span>/.test(result), 'no empty chain step may render');
   assert.equal(x.requests.length, 1);
   // The gap sentence must only name a realm the shipped journey has not picked.
   const seeded = new Set(['MED-001']);
@@ -167,11 +175,22 @@ async function run() {
   const h = setup({ hybrid: true });
   h.ctx.DHSparkGame.open(); await flush(); h.nodes.get('dh-lab-like').onclick();
   const hybridResult = h.nodes.get('dh-spark-lab').innerHTML;
-  assert.ok(hybridResult.includes(expected.healer) && hybridResult.includes(expected.explorer),
-    'A spark linked to multiple realms displays all their Persian names');
+  // One spark, several possible routes: it still appears exactly once, with one
+  // complete chain — the first valid one. Guessing a mixture would be worse than
+  // showing a single honest route.
+  const hybridChains = [...hybridResult.matchAll(/<div class="lab-chain">([\s\S]*?)<\/div><\/div>/g)];
+  assert.equal(hybridChains.length, 1, 'a spark with several chains renders one route');
+  assert.ok(hybridResult.includes('محلهٔ ' + expected.healer) ||
+    hybridResult.includes('محلهٔ ' + expected.explorer),
+    'the chosen route must name a real neighborhood');
   assert.ok(!hybridResult.includes('عنوان مسیر باریک در نقشهٔ استاتیک ثبت نشده'), 'Incomplete sibling hits must not render');
   assert.ok(!hybridResult.includes('invalid-sibling'));
-  assert.ok(hybridResult.includes('مسیر آزمایشی'), 'Explicit Persian name takes precedence over motto');
+  // Name-over-motto precedence is a property of the index, not of which route
+  // happens to win the single-chain slot, so assert it where it lives.
+  const hybridHit = h.ctx.DHSparkGame.buildPathIndex()[h.ctx.hybridPrefix]
+    .find(x => x.pathId === 'test-hybrid');
+  assert.equal(hybridHit.pathName, 'مسیر آزمایشی', 'Explicit Persian name takes precedence over motto');
+  assert.ok(!/lab-chain-value"><\/span>/.test(hybridResult), 'the rendered chain is never empty');
   h.ctx.DHSparkGame.close();
 
   const u = setup({ noThemes: true, noRoutes: true });

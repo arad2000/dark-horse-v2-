@@ -57,7 +57,12 @@
       '#dh-spark-lab .lab-cta{display:block;width:100%;min-height:48px;margin-top:12px;padding:12px;border-radius:14px;border:none;background:linear-gradient(135deg,#d4af37,#f0c040);color:#15130b;font-family:inherit;font-weight:700;font-size:.95rem;cursor:pointer}',
       '#dh-spark-lab .lab-ghost{display:block;width:100%;min-height:46px;margin-top:8px;padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:#171a25;color:#c8c3b7;font-family:inherit;cursor:pointer}',
       '#dh-spark-lab .lab-owned{color:#f5d472;text-align:center;font-size:.86rem;line-height:1.9;margin:0 0 10px}',
-      '#dh-spark-lab .lab-path-sparks{margin-top:7px;padding-right:12px;border-right:2px solid rgba(240,192,64,.25)}',
+      '#dh-spark-lab .lab-chain{border-top:1px solid rgba(255,255,255,.08);padding:10px 0}',
+      '#dh-spark-lab .lab-chain:first-of-type{border-top:0;padding-top:0}',
+      '#dh-spark-lab .lab-chain-step{position:relative;padding-right:16px;margin:5px 0;line-height:1.8}',
+      '#dh-spark-lab .lab-chain-label{display:inline-block;min-width:62px;font-size:.72rem;color:#8f8878}',
+      '#dh-spark-lab .lab-chain-value{font-size:.87rem;color:#e8e3d6}',
+      '#dh-spark-lab .lab-chain-spark .lab-chain-value{color:#f5d472;font-weight:600}',
       '#dh-spark-lab .lab-path-spark{font-size:.82rem;line-height:1.85;color:#b9b3a6;margin:4px 0}',
       '#dh-spark-lab .lab-gap{border-color:rgba(240,192,64,.3)}',
       '#dh-spark-lab .lab-disclaimer{font-size:.76rem;line-height:1.85;color:#8f8878;margin:8px 0 0}'
@@ -229,43 +234,6 @@
     }
   }
 
-  function aggregateHits(likedCodes, index) {
-    var pathScore = {};
-    var subScore = {};
-    var realmScore = {};
-    var pathMeta = {};
-    var subMeta = {};
-    var realmMeta = {};
-    likedCodes.forEach(function (code) {
-      var seenPaths = {}, seenSubs = {}, seenRealms = {};
-      completeHits(code, index).forEach(function (h) {
-        // Count distinct selected sparks per node, not duplicate route links.
-        if (!seenPaths[h.pathId]) pathScore[h.pathId] = (pathScore[h.pathId] || 0) + 1;
-        if (!seenSubs[h.subId]) subScore[h.subId] = (subScore[h.subId] || 0) + 1;
-        if (!seenRealms[h.realmId] && realmTitle(h.realmId)) {
-          realmScore[h.realmId] = (realmScore[h.realmId] || 0) + 1;
-        }
-        seenPaths[h.pathId] = seenSubs[h.subId] = seenRealms[h.realmId] = true;
-        pathMeta[h.pathId] = h;
-        subMeta[h.subId] = h;
-        realmMeta[h.realmId] = h;
-      });
-    });
-    function preferred(counter, metaMap, limit) {
-      return Object.keys(counter)
-        .sort(function (a, b) { return counter[b] - counter[a]; })
-        .slice(0, limit)
-        .map(function (id) {
-          return { id: id, count: counter[id], meta: metaMap[id] };
-        });
-    }
-    return {
-      paths: preferred(pathScore, pathMeta, Object.keys(pathScore).length),
-      subs: preferred(subScore, subMeta, Object.keys(subScore).length),
-      realms: preferred(realmScore, realmMeta, Object.keys(realmScore).length)
-    };
-  }
-
   /**
    * What the learner's saved journey already contains, for one honest sentence.
    *
@@ -294,7 +262,6 @@
       return completeHits(item.code, index).length > 0;
     });
     var selectedCodes = selectedItems.map(function (item) { return item.code; });
-    var agg = aggregateHits(selectedCodes, index);
     var html = '<div class="lab-wrap">';
     html += '<div class="lab-top"><div class="lab-title">✦ نتیجهٔ یهویی</div>';
     html += '<button type="button" class="lab-close" id="dh-lab-x">بستن</button></div>';
@@ -304,81 +271,58 @@
     } else {
       html += '<p class="lab-note lab-owned">این ' + selectedCodes.length +
         ' جرقه را خودت انتخاب کردی؛ هیچ‌کدام تصادفی به تو نسبت داده نشد.</p>';
-      html += '<div class="lab-result"><h3>جرقه‌هایی که انتخاب کردی (' + selectedCodes.length + ')</h3><ul>';
-      selectedItems.forEach(function (m) {
-        html += '<li>' + escapeHtml(m.description_fa || 'جرقهٔ انتخابی') + '</li>';
-      });
-      html += '</ul></div>';
 
-      if (agg.realms.length) {
-        html += '<div class="lab-result"><h3>محله‌ها</h3><ul>';
-        agg.realms.forEach(function (r) {
-          var m = r.meta || {};
-          html += '<li>' + (m.realmIcon || '') + ' ' + escapeHtml(m.realmName || realmTitle(r.id)) +
-            ' <span style="color:#9d988c">(' + r.count + ' جرقه)</span></li>';
-        });
-        html += '</ul></div>';
-      }
-      if (agg.subs.length) {
-        html += '<div class="lab-result"><h3>گذرها</h3><ul>';
-        agg.subs.forEach(function (r) {
-          var m = r.meta || {};
-          html += '<li>' + escapeHtml(m.subName || 'عنوان گذر در نقشهٔ استاتیک ثبت نشده') +
-            ' <span style="color:#9d988c">(' + r.count + ')</span></li>';
-        });
-        html += '</ul></div>';
-      }
-      // The narrow path of the same spark, so it can be found by hand in the
-      // journey. Nothing is added to the journey from here.
-      var pathsBySpark = {};
-      selectedItems.forEach(function (m) {
-        var hit = completeHits(m.code, index)[0];
-        if (hit) pathsBySpark[m.code] = hit;
+      // One entry route per spark, in the order the journey itself is walked:
+      // neighborhood → passage → narrow path → the spark. A learner has to know
+      // where to start from, and a narrow path on its own does not say that.
+      html += '<div class="lab-result"><h3>از کجا وارد شوی</h3>';
+      selectedItems.forEach(function (item) {
+        var hit = completeHits(item.code, index)[0];
+        if (!hit) return; // no complete chain → this spark does not appear
+        html += '<div class="lab-chain">' +
+          '<div class="lab-chain-step"><span class="lab-chain-label">محله</span>' +
+            '<span class="lab-chain-value">' + (hit.realmIcon || '') + ' ' +
+              escapeHtml(hit.realmName || realmTitle(hit.realmId)) + '</span></div>' +
+          '<div class="lab-chain-step"><span class="lab-chain-label">گذر</span>' +
+            '<span class="lab-chain-value">' + escapeHtml(hit.subName || '') + '</span></div>' +
+          '<div class="lab-chain-step"><span class="lab-chain-label">مسیر باریک</span>' +
+            '<span class="lab-chain-value">' + (hit.pathIcon || '') + ' ' +
+              escapeHtml(hit.pathName || '') + '</span></div>' +
+          '<div class="lab-chain-step lab-chain-spark"><span class="lab-chain-label">جرقه</span>' +
+            '<span class="lab-chain-value">' + escapeHtml(item.description_fa || '') + '</span></div>' +
+        '</div>';
       });
-      if (agg.paths.length) {
-        html += '<div class="lab-result"><h3>مسیرهای باریک</h3><ul>';
-        agg.paths.forEach(function (r) {
-          var m = r.meta || {};
-          var sparks = selectedItems.filter(function (item) {
-            var h = pathsBySpark[item.code];
-            return h && h.pathId === r.id;
-          });
-          html += '<li>' + (m.pathIcon || '') + ' <strong>' +
-            escapeHtml(m.pathName || 'عنوان مسیر باریک در نقشهٔ استاتیک ثبت نشده') + '</strong>' +
-            ' <span style="color:#9d988c">— ' + escapeHtml(m.realmName || '') + '</span>';
-          if (sparks.length) {
-            html += '<div class="lab-path-sparks">' + sparks.map(function (item) {
-              return '<div class="lab-path-spark">' + escapeHtml(item.description_fa || '') + '</div>';
-            }).join('') + '</div>';
-          }
-          html += '</li>';
-        });
-        html += '</ul></div>';
-      }
+      html += '</div>';
 
-      // One small, honest sentence: which realm came up in these few cards but is
-      // not in the current journey yet. The sample is small, so this is worded as
-      // an observation about six cards — never as a claim about who they are.
+      // One small, honest sentence: which neighborhood came up in these few cards
+      // but is not in the saved journey yet. Scoped to the sample, never a claim
+      // about the person.
       var journeyCodes = readJourneyLikedCodes();
       if (journeyCodes) {
         var journeyRealms = {};
         journeyCodes.forEach(function (code) {
           completeHits(code, index).forEach(function (h) { journeyRealms[h.realmId] = true; });
         });
-        var unseen = agg.realms.filter(function (r) { return !journeyRealms[r.id]; });
-        if (unseen.length) {
+        var unseen = {};
+        selectedItems.forEach(function (item) {
+          var hit = completeHits(item.code, index)[0];
+          if (hit && !journeyRealms[hit.realmId] && realmTitle(hit.realmId)) {
+            unseen[hit.realmId] = hit;
+          }
+        });
+        var unseenIds = Object.keys(unseen);
+        if (unseenIds.length) {
           html += '<div class="lab-result lab-gap"><h3>در سفرت نیامده</h3><ul>';
-          unseen.forEach(function (r) {
-            var m = r.meta || {};
+          unseenIds.forEach(function (id) {
+            var m = unseen[id] || {};
             html += '<li>' + (m.realmIcon || '') + ' ' +
-              escapeHtml(m.realmName || realmTitle(r.id)) + '</li>';
+              escapeHtml(m.realmName || realmTitle(id)) + '</li>';
           });
           html += '</ul><p class="lab-disclaimer">این فقط دربارهٔ همین ' +
             selectedCodes.length + ' کارت است، نه دربارهٔ تو. اگر خواستی، ' +
             'خودت در سفر همان محله را باز کن.</p></div>';
         }
       }
-      html += '<p class="lab-note">اگر این جرقه‌ها را دوست داشتی، در سفر اکتشافی از همان محله‌ها و مسیرهای باریک وارد شو.</p>';
     }
 
     html += '<button type="button" class="lab-ghost" id="dh-lab-again">یک دور دیگر جرقه‌یابی ↻</button>';
@@ -396,7 +340,10 @@
     saveLab({
       lastAt: Date.now(),
       likedCodes: selectedCodes,
-      paths: agg.paths.map(function (p) { return p.id; })
+      paths: selectedItems.map(function (item) {
+        var hit = completeHits(item.code, index)[0];
+        return hit ? hit.pathId : null;
+      }).filter(Boolean)
     });
   }
 

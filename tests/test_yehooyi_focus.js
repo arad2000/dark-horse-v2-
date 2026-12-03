@@ -52,10 +52,18 @@ assert.ok(!/شخصیت|شناخت خودت|کشف شخصیت/.test(src), 'no per
 assert.match(src, /این فقط دربارهٔ همین/, 'the gap is scoped to these few cards');
 assert.match(src, /readJourneyLikedCodes/, 'the journey is read, never written');
 
-/* ---------------- 5. every spark carries its own narrow path ---------------- */
+/* ---------------- 5. each spark carries its full entry chain ---------------- */
 
-assert.match(src, /pathsBySpark/, 'each chosen spark is mapped to its narrow path');
-assert.match(src, /lab-path-spark/, 'the spark text is rendered under its path');
+assert.match(src, /lab-chain/, 'each chosen spark renders a chain block');
+const labels = [...src.matchAll(/lab-chain-label">([^<]*)</g)].map(m => m[1]);
+assert.deepEqual(labels, ['محله', 'گذر', 'مسیر باریک', 'جرقه'],
+  'the chain runs neighborhood -> passage -> narrow path -> spark');
+assert.match(src, /var hit = completeHits\(item\.code, index\)\[0\];\s*\n\s*if \(!hit\) return;/,
+  'a spark with no complete chain is dropped from the result');
+for (const heading of ['محله‌ها', 'گذرها', 'مسیرهای باریک']) {
+  assert.ok(!new RegExp('<h3>' + heading + '</h3>').test(src),
+    'the three separate lists must be gone: ' + heading);
+}
 
 /* ---------------- 6. nothing here writes to the journey ---------------- */
 
