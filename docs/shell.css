@@ -1516,8 +1516,8 @@ h2 {
   color: inherit; font-family: inherit; cursor: pointer; text-align: right;
 }
 .dh-mk2-row-hot {
-  border-color: rgba(246,217,122,0.32);
-  box-shadow: 0 0 24px rgba(212,175,55,0.1);
+  border-color: rgba(246,217,122,0.22);
+  box-shadow: none;
 }
 .dh-mk2-row-t { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .dh-mk2-row-t strong { font-size: 1.02rem; color: #f4efe6; font-weight: 800; }
@@ -1762,8 +1762,8 @@ body, #app, .dh-home-wrap, .dh-mk2 {
   text-shadow: none !important;
 }
 .dh-mk2-hero-sub {
-  color: #F0C040 !important;
-  font-weight: 800 !important;
+  color: #b8b2a4 !important;
+  font-weight: 400 !important;
 }
 .dh-mk2-cta {
   background: linear-gradient(180deg, #E8C547, #D4AF37) !important;
@@ -2161,11 +2161,11 @@ body {
 /* Homepage dual entry points: Harvard discovery and Sanjesh admission. */
 .dh-home-sanjesh-entry {
   margin: 14px 0 18px;
-  padding: 18px 16px;
-  border: 1px solid rgba(240, 192, 64, 0.42);
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 18px;
-  background: linear-gradient(145deg, rgba(34, 31, 23, 0.98), rgba(18, 18, 28, 0.98));
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+  background: linear-gradient(145deg, #171a25, #12141f);
+  box-shadow: none;
   text-align: right;
 }
 .dh-home-entry-top {
@@ -2186,9 +2186,9 @@ body {
   font-size: 1.45rem;
 }
 .dh-home-entry-top h2 {
-  margin: 0 0 5px;
-  color: #f0c040;
-  font-size: 1.05rem;
+  margin: 0;
+  color: #e8e2d6;
+  font-size: 1rem;
   line-height: 1.7;
 }
 .dh-home-entry-top p {
@@ -2199,16 +2199,22 @@ body {
 }
 .dh-home-sanjesh-toggle {
   width: 100%;
-  min-height: 46px;
-  margin-top: 14px;
+  min-height: 44px;
+  margin-top: 12px;
   padding: 10px 14px;
-  border: 1px solid rgba(240, 192, 64, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(240, 192, 64, 0.18), rgba(212, 175, 55, 0.08));
-  color: #f5d777;
+  background: #1b1f2b;
+  color: #ded8ca;
   font: inherit;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
+}
+.dh-home-sanjesh-note {
+  margin: 12px 0 0;
+  color: #8f8a7d;
+  font-size: 0.8rem;
+  line-height: 1.85;
 }
 .dh-home-sanjesh-toggle:focus-visible {
   outline: 2px solid #f0c040;
@@ -3611,3 +3617,21 @@ html, body {
 
 
 
+
+/* One line, not a second feature card: the official Sanjesh link. */
+.dh-sanjesh-box.dh-sanjesh-line {
+  margin: 10px 0 4px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  background: #131620;
+  text-align: center;
+}
+.dh-sanjesh-box.dh-sanjesh-line .dh-sanjesh-link {
+  display: inline-block;
+  color: #b8b2a4;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(184, 178, 164, 0.45);
+}

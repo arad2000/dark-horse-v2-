@@ -3546,11 +3546,10 @@ function displayResults(data, type) {
         ${worldMix.slice(0, 3).map(m => `<span class="dh-story-id-pill" style="border-color:${m.theme.border};color:${m.theme.color};">${escapeHtml(m.theme.title)} · ${dhFaNum(m.pct)}٪</span>`).join('')}
         ${strategyStyle ? `<span class="dh-story-id-pill">سبک فکری: ${escapeHtml(strategyStyle.style)}</span>` : ''}
       </div>
-      ${valueStyle ? `<p style="margin:0 0 12px 0;color:#dcd6c8;font-size:.82rem;line-height:1.8;"><strong style="color:#f5d472;">قطب‌های ارزشی کلیدی:</strong> ${escapeHtml(valueStyle.summary)}</p>` : ''}
       <button type="button" class="dh-story-share-btn" onclick="if(window.dhShareIdentityStoryCard){window.dhShareIdentityStoryCard()}else if(window.dhCopyShare){window.dhCopyShare()}">دانلود یا اشتراک کارت استوری فردیت من</button>
     </div>
 
-    <p style="text-align:center;color:#b8b2a4;font-size:.9rem;margin:12px 0;">بر اساس <strong style="color:#f0c040;">${dhFaNum(state.likedCodes.length)}</strong> خرده‌انگیزه، <strong style="color:#f5efe2;">${dhFaNum(matched.length)}</strong> ${isBranch ? 'شاخه' : 'رشته'} با فردیت تو هم‌راستا هستند:</p>
+    <p class="dh-result-oneline" style="text-align:center;">بهترین پیشنهاد بر اساس ${dhFaNum(state.likedCodes.length)} جرقه‌ای است که خودت انتخاب کردی.</p>
   `;
 
   if (isBranch) {
@@ -3576,17 +3575,6 @@ function displayResults(data, type) {
           <p style="color:#b8b2a4;font-size:0.88rem;margin:0;">امتیاز همخوانی ${bestScore != null ? dhFaNum(bestScore) + '٪ · ' : ''}نقطهٔ آغاز بررسی آگاهانه است، نه حکم قطعی.</p>
         </div>`;
     }
-  }
-
-  // Static next step for the first displayed result; no new analysis/API request.
-  if (matched.length > 0) {
-    html += `
-      <section class="card dh-surface-card dh-next-small-step" aria-label="قدم بعدی (آزمایش کوچک)" style="text-align:right;padding:16px;margin:16px 0;line-height:1.9;">
-        <h3 style="color:#f5d472;font-size:1.05rem;margin:0 0 8px;">قدم بعدی (آزمایش کوچک)</h3>
-        <p style="margin:0 0 8px;color:#f5efe2;">برای بررسی «${escapeHtml(matched[0].name)}»، می‌توانی یک گفتگوی حدود ۲۰ دقیقه‌ای با کسی که در این فضا کار یا درس می‌خواند داشته باشی؛ از او دربارهٔ یک روز واقعی و فعالیت‌های روزمره‌اش بپرس.</p>
-        <p style="margin:0 0 8px;color:#d6d1c4;">بعد از گفتگو از خودت بپرس: کدام جرقه‌ای که در سفر انتخاب کردی آنجا زنده شد؟</p>
-        <p style="margin:0;color:#b8b2a4;font-size:.86rem;">این یک آزمایش کوچک برای بررسی پیشنهاد است، نه تکلیف و نه تضمین موفقیت.</p>
-      </section>`;
   }
 
   if (matched.length === 0) {
@@ -3627,18 +3615,25 @@ function displayResults(data, type) {
           </div>`).join('');
       }
 
+      // Collapsed by default: the page shows the best suggestion and one line.
+      // Everything else is one tap away, inside the same card, never all at once.
+      const openAttr = ri === 0 ? '' : '';
       html += `
-        <div class="card dh-result-card" data-dh-result-item="1" data-rank="${ri + 1}" style="text-align:right;margin:16px 0;">
+        <div class="card dh-result-card${ri === 0 ? ' dh-result-best' : ''}" data-dh-result-item="1" data-rank="${ri + 1}" style="text-align:right;margin:16px 0;">
           ${warningHtml}
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:${ri === 0 ? '10px' : '0'};">
             <div style="flex:1;min-width:180px;">
-              <span style="display:inline-block;font-size:0.74rem;color:#b8b2a4;margin-bottom:2px;">رتبهٔ همخوانی ${dhFaNum(ri + 1)}</span>
+              <span style="display:inline-block;font-size:0.74rem;color:#b8b2a4;margin-bottom:2px;">${ri === 0 ? 'بهترین پیشنهاد' : 'رتبهٔ همخوانی ' + dhFaNum(ri + 1)}</span>
               <h3 style="color:#f5efe2;font-size:1.22rem;margin:0;font-weight:800;">${escapeHtml(r.name)}</h3>
             </div>
-            <div style="background:rgba(240,192,64,.16);border:1px solid rgba(240,192,64,.55);color:#f0c040;font-weight:800;padding:5px 13px;border-radius:999px;font-size:0.9rem;">
+            <div class="dh-fit-pill" style="background:rgba(240,192,64,.16);border:1px solid rgba(240,192,64,.55);color:#f0c040;font-weight:800;padding:5px 13px;border-radius:999px;font-size:0.9rem;">
               ${dhFaNum(score)}٪ همخوانی
             </div>
           </div>
+
+          ${ri === 0 ? `<p class="dh-result-oneline">برای دیدن جزئیات، شانس قبولی و مسیر جایگزین، همین کارت را باز کن.</p>` : ''}
+          <details class="dh-result-detail"${ri === 0 ? '' : ''}>
+          <summary class="dh-result-open">${ri === 0 ? 'جزئیات، شانس قبولی و مسیر جایگزین' : 'دیدن جزئیات'}</summary>
 
           <div style="margin:12px 0;">
             <div class="dh-bar-row">
@@ -3716,7 +3711,20 @@ function displayResults(data, type) {
             </button>
             <div id="dh-counsel-box-${ri}" role="status" aria-live="polite" aria-busy="false" style="display:none;margin-top:8px;text-align:right;"></div>
           </div>
+          </details>
         </div>`;
+
+      // Static next step for the first displayed result; no new analysis/API request.
+      // It sits under the best suggestion only, outside the collapsed detail.
+      if (ri === 0) {
+        html += `
+          <section class="card dh-surface-card dh-next-small-step" aria-label="قدم بعدی (آزمایش کوچک)" style="text-align:right;padding:16px;margin:0 0 16px;line-height:1.9;">
+            <h3 style="color:#f5d472;font-size:1.05rem;margin:0 0 8px;">قدم بعدی (آزمایش کوچک)</h3>
+            <p style="margin:0 0 8px;color:#f5efe2;">برای بررسی «${escapeHtml(r.name)}»، می‌توانی یک گفتگوی حدود ۲۰ دقیقه‌ای با کسی که در این فضا کار یا درس می‌خواند داشته باشی؛ از او دربارهٔ یک روز واقعی و فعالیت‌های روزمره‌اش بپرس.</p>
+            <p style="margin:0 0 8px;color:#d6d1c4;">بعد از گفتگو از خودت بپرس: کدام جرقه‌ای که در سفر انتخاب کردی آنجا زنده شد؟</p>
+            <p style="margin:0;color:#b8b2a4;font-size:.86rem;">این یک آزمایش کوچک برای بررسی پیشنهاد است، نه تکلیف و نه تضمین موفقیت.</p>
+          </section>`;
+      }
     });
   }
 

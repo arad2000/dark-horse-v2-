@@ -704,7 +704,7 @@
           '</div>' +
           '<div class="dh-regal-en">DARK HORSE</div>' +
           '<div class="dh-regal-fa-row"><i></i><h1 class="dh-regal-fa">اسب سیاه</h1><i></i></div>' +
-          '<p class="dh-regal-tagline">هدایت تحصیلی و انتخاب رشته بر اساس <strong class="dh-fardiyat">فردیت</strong></p>' +
+          '<p class="dh-regal-tagline">اسب سیاه · هدایت تحصیلی</p>' +
         '</header>' +
 
         '<div class="dh-fardiyat-ticker" id="dh-fardiyat-ticker" aria-live="polite">' +
@@ -719,8 +719,8 @@
           '<div class="dh-mk2-hero-body">' +
             '<div class="dh-mk2-hero-top">' +
               '<span class="dh-mk2-compass"><img src="' + base + 'ico-compass.svg" alt="" width="40" height="40" decoding="async"></span>' +
-              '<div><div class="dh-mk2-hero-title">سفر اکتشافی</div>' +
-              '<div class="dh-mk2-hero-sub">کشف رشته و شاخه بر اساس فردیت</div></div>' +
+              '<div><h2 class="dh-mk2-hero-title">سفر اکتشافی</h2>' +
+              '<p class="dh-mk2-hero-sub">کشف رشته و شاخه بر اساس فردیت</p></div>' +
             '</div>' +
             '<button type="button" class="dh-mk2-cta" id="dh-start-journey">' +
               (savedJourney ? 'ادامهٔ سفر' : 'شروع سفر') + ' <span>›</span></button>' +
@@ -733,11 +733,11 @@
         '<section class="dh-home-sanjesh-entry" aria-labelledby="dh-home-sanjesh-title">' +
           '<div class="dh-home-entry-top">' +
             '<span class="dh-home-entry-icon" aria-hidden="true">🎓</span>' +
-            '<div><h2 id="dh-home-sanjesh-title">انتخاب رشته با منطق سنجش</h2>' +
-            '<p>بررسی مستقل با داده‌های سنجش؛ بدون نیاز به تکمیل سفر اکتشافی.</p></div>' +
+            '<div><h2 id="dh-home-sanjesh-title">انتخاب رشته با منطق سنجش</h2></div>' +
           '</div>' +
           '<button type="button" class="dh-home-sanjesh-toggle" id="dh-open-sanjesh" aria-controls="dh-home-sanjesh-panel" aria-expanded="false">ورود به بخش سنجش</button>' +
           '<div class="dh-home-sanjesh-panel" id="dh-home-sanjesh-panel" hidden>' +
+            '<p class="dh-home-sanjesh-note">بررسی مستقل با داده‌های سنجش؛ بدون نیاز به تکمیل سفر اکتشافی.</p>' +
             '<div class="dh-home-sanjesh-mount" id="dh-home-sanjesh-mount"></div>' +
           '</div>' +
         '</section>' +
@@ -792,11 +792,8 @@
               '<strong>راهنمای سامانه</strong><span>فلسفهٔ انگیزه، راهبرد شخصی و ارزش بنیادین</span></button></div>' +
         '</section>' +
 
-        '<section class="dh-sanjesh-box" id="dh-sanjesh-box">' +
-          '<p class="dh-sanjesh-title">اخبار و اطلاع‌رسانی سازمان سنجش</p>' +
-          '<p class="dh-sanjesh-desc">زمان‌بندی دفترچه، انتخاب رشته و اطلاعیه‌های رسمی را از پرتال سنجش دنبال کنید.</p>' +
-          '<a class="dh-sanjesh-link" href="https://www.sanjesh.org" target="_blank" rel="noopener noreferrer">ورود به پرتال سازمان سنجش</a>' +
-          '<p class="dh-sanjesh-note">تاریخ‌ها و جزئیات فقط از منبع رسمی سنجش معتبر است.</p>' +
+        '<section class="dh-sanjesh-box dh-sanjesh-line" id="dh-sanjesh-box">' +
+          '<a class="dh-sanjesh-link" href="https://www.sanjesh.org" target="_blank" rel="noopener noreferrer">اطلاعیه‌های رسمی سازمان سنجش ↗</a>' +
         '</section>' +
         '</div>';
 

@@ -379,7 +379,12 @@ async function run() {
         assert.ok(cards[0].includes('۲۰ دقیقه‌ای') && cards[0].includes('فعالیت‌های روزمره'));
         assert.ok(cards[0].includes('نه تکلیف و نه تضمین موفقیت'));
         assert.ok(!/onclick=|fetch|خرید|اعتبار|رشتهٔ تو این است/.test(cards[0]));
-        assert.ok(markup.indexOf(cards[0]) < markup.indexOf('data-dh-result-item="1"'), 'Step precedes crowded result actions');
+        // Round 22: the step follows the best card instead of preceding it, so the
+        // first thing on the page is the suggestion, not a task list. It still
+        // belongs to rank one only and still sits outside the collapsed detail.
+        assert.ok(markup.indexOf(cards[0]) > markup.indexOf('data-dh-result-item="1"'), 'Step follows the best card');
+        assert.ok(markup.indexOf(cards[0]) < markup.indexOf('data-dh-result-item="1"', markup.indexOf('data-dh-result-item="1"') + 1) || count === 1,
+          'Step sits between rank one and rank two');
         assert.ok(markup.includes('توضیح مشاوره‌ای این') && markup.includes('بررسی مسیرهای جایگزین این'));
         assert.ok(markup.includes(count === 1 ? '۷۰٪ همخوانی' : '۸۸٪ همخوانی'), 'Scores remain unchanged');
       }
