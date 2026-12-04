@@ -3281,7 +3281,7 @@ async function fetchWithRetry(url, options, maxRetries = 3) {
 
 // ==================== DISPLAY RESULTS (نسخه نهایی با UI/UX بهبودیافته) ====================
 
-function renderStrategyValueAlternativesHTML(selection) {
+function renderStrategyValueAlternativesHTML(selection, excludedMajorName) {
   if (!selection || selection.method !== 'user_strategy_and_value_gt70_v1') {
     return '<p class="dh-stage-hint">برای این بخش، پیشنهاد مبتنی بر راهبرد و ارزش ثبت نشده است؛ محاسبهٔ تازه لازم است.</p>';
   }
@@ -3299,9 +3299,12 @@ function renderStrategyValueAlternativesHTML(selection) {
   // A separate card, not a footnote under every discovered major. This list is
   // about the forty answers on their own; it is not a property of any one major.
   let html = '<section class="dh-alt-card" aria-label="رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری">' +
-    '<h4>رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما</h4>' +
+    '<h4>رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما' +
+      (excludedMajorName ? ' — به‌جز «' + escapeHtml(excludedMajorName) + '» که در بالای همین صفحه آمده' : '') + '</h4>' +
     '<p class="dh-alt-basis">فقط بر پایهٔ ۴۰ پاسخ شما: ۲۵ موقعیت «آینه» (سبک فکری) و ۱۵ «دوراهی» (ارزش بنیادی). ' +
-    '<strong>جرقه‌ها در این فهرست نقشی ندارند</strong> و این رشته‌ها با جرقه‌هایت فیلتر نشده‌اند.</p>';
+    '<strong>جرقه‌ها در این فهرست نقشی ندارند</strong> و این رشته‌ها با جرقه‌هایت فیلتر نشده‌اند.' +
+    (excludedMajorName ? ' پیشنهاد اصلی صفحه («' + escapeHtml(excludedMajorName) + '») از این فهرست کنار گذاشته شده تا دو بار تکرار نشود.' : '') +
+    '</p>';
 
   if (!rows.length) {
     html += '<p class="dh-alt-empty">' + (selection.status === 'insufficient_data'
@@ -3741,8 +3744,11 @@ function displayResults(data, type) {
   // One card, once. The selector answers a question about the learner's forty
   // answers, not about any single major, so it is not repeated per result.
   if (!isBranch && matched.length > 0) {
-    const svSource = matched.find(m => m.strategy_value_alternatives) || matched[0];
-    const svCard = svSource ? renderStrategyValueAlternativesHTML(svSource.strategy_value_alternatives) : '';
+    // The list is computed for the first suggestion, which the selector then
+    // excludes. Say that in the heading: a list that silently leaves out the
+    // major above it reads as an error, not as a rule.
+    const svSource = matched[0];
+    const svCard = svSource ? renderStrategyValueAlternativesHTML(svSource.strategy_value_alternatives, svSource.name) : '';
     if (svCard) html += svCard;
   }
 

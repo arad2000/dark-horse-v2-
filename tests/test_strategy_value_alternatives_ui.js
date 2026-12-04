@@ -30,6 +30,17 @@ assert(render({...base,status:'no_matches_in_evaluated_dimensions',items:[]}).in
 const explained=render({...base,items:[{major_name:'X',basis:'both',strategy:dim(.82,true),value:dim(.91,true),evidence:{}}]});
 assert(explained.includes('class="dh-alt-card"'), 'rendered as a standalone card');
 assert(explained.includes('رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما'), 'header names both axes');
+
+/* The heading must match the data: the first result is excluded, so say so. */
+const withExcluded=render({...base,items:[{major_name:'X',basis:'both',strategy:dim(.82,true),value:dim(.91,true),evidence:{}}]}, 'عکاسی');
+assert(withExcluded.includes('به‌جز «عکاسی»'), 'the heading names the excluded major');
+assert(withExcluded.includes('در بالای همین صفحه آمده'), 'it says where that major is instead');
+assert(withExcluded.includes('از این فهرست کنار گذاشته شده'), 'the basis explains the exclusion');
+const escaped=render({...base,items:[]}, '<img src=x>');
+assert(escaped.includes('&lt;img src=x&gt;') && !escaped.includes('<img src=x>'), 'the excluded name is escaped');
+const noName=render({...base,items:[]});
+assert(!noName.includes('به‌جز'), 'no exclusion clause when no name is passed');
+assert(app.includes('svSource.name'), 'the page passes the first result name');
 assert(explained.includes('فقط بر پایهٔ ۴۰ پاسخ شما'), 'the card says how many answers it used');
 assert(explained.includes('۲۵ موقعیت «آینه» (سبک فکری) و ۱۵ «دوراهی» (ارزش بنیادی)'), 'it names the 25 + 15 split');
 assert(explained.includes('جرقه‌ها در این فهرست نقشی ندارند'), 'the exclusion is stated');
@@ -53,5 +64,5 @@ assert(!emptyBasis.includes('dh-alt-item'), 'no rows when there is nothing to sh
 // The old per-card wiring is gone on purpose; branches keep their own field.
 assert(!app.includes('renderStrategyValueAlternativesHTML(r.strategy_value_alternatives)'));
 assert(app.includes('alternative_paths: isBranch ?'));
-assert(fs.readFileSync('docs/index.html','utf8').includes('&r=287&next-step='));
+assert(fs.readFileSync('docs/index.html','utf8').includes('&r=288&next-step='));
 console.log('PASS S/V results: reasons, scores, unknown/empty/legacy, escaping, coverage, branch isolation');
