@@ -145,12 +145,15 @@ assert.match(css, /\.dh-admission-tab/);
 assert.match(css, /\.dh-admission-field select:disabled/);
 assert.match(css, /@media/);
 
-assert.match(indexSource, /shell\.css\?v=70/);
+assert.match(indexSource, /shell\.css\?v=71/);
 assert.match(indexSource, /shell\.js\?v=/);
 assert.match(indexSource, /admission_chance_ui\.css\?v=5/);
 assert.match(indexSource, /admission_chance_ui\.js\?v=20/);
 assert.match(css, /\.dh-admission-source-limitation/);
-assert.ok(shellCss.includes('.dh-mk2-hero-sub {\n  color: #F0C040 !important;\n  font-weight: 800 !important;\n}'));
+// The hero subtitle is a sentence, not a second gold headline (round 22).
+assert.ok(shellCss.includes('.dh-mk2-hero-sub {\n  color: #b8b2a4 !important;\n  font-weight: 400 !important;\n}'));
+assert.ok(!shellCss.includes('.dh-mk2-hero-sub {\n  color: #F0C040 !important;\n  font-weight: 800 !important;\n}'),
+  'the subtitle must not be painted gold-and-bold again');
 
 console.log('admission_chance_ui phase3 regression: PASS');
 

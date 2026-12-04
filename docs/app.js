@@ -3281,11 +3281,27 @@ async function fetchWithRetry(url, options, maxRetries = 3) {
 
 // ==================== DISPLAY RESULTS (نسخه نهایی با UI/UX بهبودیافته) ====================
 
-function renderStrategyValueAlternativesHTML(selection) {
-  if (!selection || selection.method !== 'user_strategy_or_value_gt70_v1') {
-    return '<p class="dh-stage-hint">برای این نتیجه، پیشنهاد مبتنی بر راهبرد و ارزش ثبت نشده است؛ محاسبهٔ تازه لازم است.</p>';
+function renderStrategyValueAlternativesHTML(selection, shownMajors) {
+  const shown = Array.isArray(shownMajors) ? shownMajors : [];
+  const shownIds = new Set(shown.map(m => m && m.major_id).filter(v => v !== null && v !== undefined));
+  const shownNames = new Set(shown.map(m => m && String(m.name || '').trim()).filter(Boolean));
+
+  // The heading promises "except the majors on this page", so the filter is
+  // applied here, on the rows, and not left to the wording.
+  const notOnPage = row => {
+    if (row && row.major_id !== null && row.major_id !== undefined && shownIds.has(row.major_id)) return false;
+    const name = String((row && row.major_name) || '').trim();
+    return !(name && shownNames.has(name));
+  };
+
+  if (!selection || selection.method !== 'user_strategy_and_value_gt70_v1') {
+    return '<p class="dh-stage-hint">برای این بخش، پیشنهاد مبتنی بر راهبرد و ارزش ثبت نشده است؛ محاسبهٔ تازه لازم است.</p>';
   }
-  const rows = Array.isArray(selection.items) ? selection.items.slice(0, 3) : [];
+  const all = Array.isArray(selection.items) ? selection.items : [];
+  const rows = all.filter(notOnPage).filter(row => row && row.basis && row.basis in {
+    both: 1, strategy: 1, value: 1
+  }).slice(0, 3);
+  const removedCount = all.length - all.filter(notOnPage).length;
   const labels = {both:'هم‌راستا با پاسخ‌های راهبردی و ارزشی شما', strategy:'هم‌راستا با پاسخ‌های راهبردی شما', value:'هم‌راستا با پاسخ‌های ارزشی شما'};
   function dimension(label, data) {
     if (!data || data.status !== 'evaluated' || typeof data.score !== 'number' || !Number.isFinite(data.score)) {
@@ -3295,27 +3311,39 @@ function renderStrategyValueAlternativesHTML(selection) {
     return label + ': ' + escapeHtml(dhFaNum(Number((data.score * 100).toFixed(2)))) + '٪ — ' +
       (data.qualifies ? 'بالاتر از آستانه' : 'از آستانه عبور نکرده است');
   }
-  let html = '<section style="margin:10px 0;"><h4>گزینه‌های هم‌راستا با پاسخ‌های راهبردی یا ارزشی</h4>';
+
+  let html = '<section class="dh-alt-card" aria-label="رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما، به‌جز رشته‌های همین صفحه">' +
+    '<h4>رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما — به‌جز رشته‌های همین صفحه</h4>' +
+    '<p class="dh-alt-basis">فقط بر پایهٔ ۴۰ پاسخ شما: ۲۵ موقعیت «آینه» (سبک فکری) و ۱۵ «دوراهی» (ارزش بنیادی). ' +
+    '<strong>جرقه‌ها در این فهرست نقشی ندارند</strong> و این رشته‌ها با جرقه‌هایت فیلتر نشده‌اند. ' +
+    'رشته‌هایی که پیش‌تر در همین صفحه آمده‌اند اینجا تکرار نمی‌شوند.</p>';
+
   if (!rows.length) {
-    html += '<p>' + (selection.status === 'insufficient_data'
+    html += '<p class="dh-alt-empty">' + (selection.status === 'insufficient_data'
       ? 'اطلاعات کافی برای بررسی سازگاری این بخش موجود نیست.'
-      : 'در بخش‌های قابل‌بررسی، رشته‌ای با امتیاز بالاتر از ۷۰٪ پیدا نشد.') + '</p>';
-  }
-  rows.forEach(row => {
-    if (!labels[row.basis]) return;
-    html += '<article style="border:1px solid rgba(240,192,64,.35);border-radius:10px;padding:12px;margin:8px 0;">' +
-      '<strong>' + escapeHtml(row.major_name || '') + '</strong><p>' + labels[row.basis] + '</p>' +
-      '<p>' + dimension('راهبردها', row.strategy) + '<br>' + dimension('ارزش‌ها', row.value) + '</p>';
-    const evidence = row.evidence || {};
-    if (evidence.uniform_strategy_rows > 0 || evidence.equal_value_pairs > 0) {
-      html += '<small>بخشی از وزن‌های این رشته میان گزینه‌ها تفاوتی ندارند؛ نمرهٔ بالا به‌تنهایی شاهد تمایز قوی نیست.</small>';
+      : 'در بخش‌های قابل‌بررسی، رشتهٔ دیگری بالاتر از ۷۰٪ پیدا نشد.') + '</p>';
+  } else {
+    html += '<ul class="dh-alt-list">' + rows.map(row => {
+      const evidence = row.evidence || {};
+      const noDiscrimination = evidence.uniform_strategy_rows > 0 || evidence.equal_value_pairs > 0;
+      return '<li class="dh-alt-item">' +
+        '<strong>' + escapeHtml(row.major_name || '') + '</strong>' +
+        '<span class="dh-alt-reason">' + labels[row.basis] + '</span>' +
+        '<details class="dh-alt-score"><summary>نمایش امتیازها</summary>' +
+          '<p>' + dimension('سبک فکری', row.strategy) + '<br>' + dimension('ارزش‌ها', row.value) + '</p>' +
+          (noDiscrimination ? '<small>بخشی از وزن‌های این رشته میان گزینه‌ها تفاوتی ندارند؛ نمرهٔ بالا به‌تنهایی شاهد تمایز قوی نیست.</small>' : '') +
+        '</details></li>';
+    }).join('') + '</ul>';
+    if (removedCount > 0) {
+      html += '<p class="dh-alt-note">' + dhFaNum(removedCount) +
+        ' رشته از این فهرست کنار گذاشته شد چون پیش‌تر در همین صفحه آمده بود.</p>';
     }
-    html += '</article>';
-  });
-  if (selection.coverage && selection.coverage.incomplete) {
-    html += '<p>پوشش داده‌ها برای بخشی از کاتالوگ یا پاسخ‌ها کامل نیست؛ موارد نامشخص، ناسازگار محسوب نشده‌اند.</p>';
   }
-  return html + '<small>این درصدها امتیاز سازگاری با پاسخ‌ها و وزن‌های سامانه‌اند، نه احتمال موفقیت یا تضمین تناسب نهایی رشته.</small></section>';
+
+  if (selection.coverage && selection.coverage.incomplete) {
+    html += '<p class="dh-alt-note">پوشش داده‌ها برای بخشی از کاتالوگ یا پاسخ‌ها کامل نیست؛ موارد نامشخص، ناسازگار محسوب نشده‌اند.</p>';
+  }
+  return html + '<p class="dh-alt-note">این درصدها سازگاری با پاسخ‌های شماست، نه احتمال قبولی یا تضمین تناسب.</p></section>';
 }
 
 // ==================== توضیح مشاوره‌ای (Cloudflare Workers AI) ====================
@@ -3444,6 +3472,9 @@ function displayResults(data, type) {
     }
     return {
       name: item.major_name_fa || item.branch_name_fa || fit.major_name_fa || fit.branch_name_fa || item.name || item.branch_name || 'نامشخص',
+      // Kept only so the page can tell which majors are already displayed here.
+      // Nothing scores on it.
+      major_id: item.major_id ?? fit.major_id ?? null,
       // شاخه‌ها average_score می‌دهند نه score — بدون این، همه صفر می‌شدند
       fit_score: fit.score || fit.fit_score || item.fit_score || item.average_score || 0,
       raw_components: fit.raw_components || item.raw_components || item.avg_components || {},
@@ -3546,11 +3577,10 @@ function displayResults(data, type) {
         ${worldMix.slice(0, 3).map(m => `<span class="dh-story-id-pill" style="border-color:${m.theme.border};color:${m.theme.color};">${escapeHtml(m.theme.title)} · ${dhFaNum(m.pct)}٪</span>`).join('')}
         ${strategyStyle ? `<span class="dh-story-id-pill">سبک فکری: ${escapeHtml(strategyStyle.style)}</span>` : ''}
       </div>
-      ${valueStyle ? `<p style="margin:0 0 12px 0;color:#dcd6c8;font-size:.82rem;line-height:1.8;"><strong style="color:#f5d472;">قطب‌های ارزشی کلیدی:</strong> ${escapeHtml(valueStyle.summary)}</p>` : ''}
       <button type="button" class="dh-story-share-btn" onclick="if(window.dhShareIdentityStoryCard){window.dhShareIdentityStoryCard()}else if(window.dhCopyShare){window.dhCopyShare()}">دانلود یا اشتراک کارت استوری فردیت من</button>
     </div>
 
-    <p style="text-align:center;color:#b8b2a4;font-size:.9rem;margin:12px 0;">بر اساس <strong style="color:#f0c040;">${dhFaNum(state.likedCodes.length)}</strong> خرده‌انگیزه، <strong style="color:#f5efe2;">${dhFaNum(matched.length)}</strong> ${isBranch ? 'شاخه' : 'رشته'} با فردیت تو هم‌راستا هستند:</p>
+    <p class="dh-result-oneline" style="text-align:center;">بهترین پیشنهاد بر اساس ${dhFaNum(state.likedCodes.length)} جرقه‌ای است که خودت انتخاب کردی.</p>
   `;
 
   if (isBranch) {
@@ -3576,17 +3606,6 @@ function displayResults(data, type) {
           <p style="color:#b8b2a4;font-size:0.88rem;margin:0;">امتیاز همخوانی ${bestScore != null ? dhFaNum(bestScore) + '٪ · ' : ''}نقطهٔ آغاز بررسی آگاهانه است، نه حکم قطعی.</p>
         </div>`;
     }
-  }
-
-  // Static next step for the first displayed result; no new analysis/API request.
-  if (matched.length > 0) {
-    html += `
-      <section class="card dh-surface-card dh-next-small-step" aria-label="قدم بعدی (آزمایش کوچک)" style="text-align:right;padding:16px;margin:16px 0;line-height:1.9;">
-        <h3 style="color:#f5d472;font-size:1.05rem;margin:0 0 8px;">قدم بعدی (آزمایش کوچک)</h3>
-        <p style="margin:0 0 8px;color:#f5efe2;">برای بررسی «${escapeHtml(matched[0].name)}»، می‌توانی یک گفتگوی حدود ۲۰ دقیقه‌ای با کسی که در این فضا کار یا درس می‌خواند داشته باشی؛ از او دربارهٔ یک روز واقعی و فعالیت‌های روزمره‌اش بپرس.</p>
-        <p style="margin:0 0 8px;color:#d6d1c4;">بعد از گفتگو از خودت بپرس: کدام جرقه‌ای که در سفر انتخاب کردی آنجا زنده شد؟</p>
-        <p style="margin:0;color:#b8b2a4;font-size:.86rem;">این یک آزمایش کوچک برای بررسی پیشنهاد است، نه تکلیف و نه تضمین موفقیت.</p>
-      </section>`;
   }
 
   if (matched.length === 0) {
@@ -3627,18 +3646,25 @@ function displayResults(data, type) {
           </div>`).join('');
       }
 
+      // Collapsed by default: the page shows the best suggestion and one line.
+      // Everything else is one tap away, inside the same card, never all at once.
+      const openAttr = ri === 0 ? '' : '';
       html += `
-        <div class="card dh-result-card" data-dh-result-item="1" data-rank="${ri + 1}" style="text-align:right;margin:16px 0;">
+        <div class="card dh-result-card${ri === 0 ? ' dh-result-best' : ''}" data-dh-result-item="1" data-rank="${ri + 1}" style="text-align:right;margin:16px 0;">
           ${warningHtml}
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:${ri === 0 ? '10px' : '0'};">
             <div style="flex:1;min-width:180px;">
-              <span style="display:inline-block;font-size:0.74rem;color:#b8b2a4;margin-bottom:2px;">رتبهٔ همخوانی ${dhFaNum(ri + 1)}</span>
+              <span style="display:inline-block;font-size:0.74rem;color:#b8b2a4;margin-bottom:2px;">${ri === 0 ? 'بهترین پیشنهاد' : 'رتبهٔ همخوانی ' + dhFaNum(ri + 1)}</span>
               <h3 style="color:#f5efe2;font-size:1.22rem;margin:0;font-weight:800;">${escapeHtml(r.name)}</h3>
             </div>
-            <div style="background:rgba(240,192,64,.16);border:1px solid rgba(240,192,64,.55);color:#f0c040;font-weight:800;padding:5px 13px;border-radius:999px;font-size:0.9rem;">
+            <div class="dh-fit-pill" style="background:rgba(240,192,64,.16);border:1px solid rgba(240,192,64,.55);color:#f0c040;font-weight:800;padding:5px 13px;border-radius:999px;font-size:0.9rem;">
               ${dhFaNum(score)}٪ همخوانی
             </div>
           </div>
+
+          ${ri === 0 ? `<p class="dh-result-oneline">برای دیدن جزئیات، شانس قبولی و مسیر جایگزین، همین کارت را باز کن.</p>` : ''}
+          <details class="dh-result-detail"${ri === 0 ? '' : ''}>
+          <summary class="dh-result-open">${ri === 0 ? 'جزئیات، شانس قبولی و مسیر جایگزین' : 'دیدن جزئیات'}</summary>
 
           <div style="margin:12px 0;">
             <div class="dh-bar-row">
@@ -3690,7 +3716,7 @@ function displayResults(data, type) {
                 </div>` : ''}
             </div>` : ''}
 
-          ${!isBranch ? renderStrategyValueAlternativesHTML(r.strategy_value_alternatives) : r.alternative_paths && r.alternative_paths.length > 0 ? `
+          ${isBranch && r.alternative_paths && r.alternative_paths.length > 0 ? `
             <div style="margin:10px 0;">
               <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:6px;">مسیرهای نزدیک و جایگزین:</div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
@@ -3716,8 +3742,35 @@ function displayResults(data, type) {
             </button>
             <div id="dh-counsel-box-${ri}" role="status" aria-live="polite" aria-busy="false" style="display:none;margin-top:8px;text-align:right;"></div>
           </div>
+          </details>
         </div>`;
+
+      // Static next step for the first displayed result; no new analysis/API request.
+      // It sits under the best suggestion only, outside the collapsed detail.
+      if (ri === 0) {
+        html += `
+          <section class="card dh-surface-card dh-next-small-step" aria-label="قدم بعدی (آزمایش کوچک)" style="text-align:right;padding:16px;margin:0 0 16px;line-height:1.9;">
+            <h3 style="color:#f5d472;font-size:1.05rem;margin:0 0 8px;">قدم بعدی (آزمایش کوچک)</h3>
+            <p style="margin:0 0 8px;color:#f5efe2;">برای بررسی «${escapeHtml(r.name)}»، می‌توانی یک گفتگوی حدود ۲۰ دقیقه‌ای با کسی که در این فضا کار یا درس می‌خواند داشته باشی؛ از او دربارهٔ یک روز واقعی و فعالیت‌های روزمره‌اش بپرس.</p>
+            <p style="margin:0 0 8px;color:#d6d1c4;">بعد از گفتگو از خودت بپرس: کدام جرقه‌ای که در سفر انتخاب کردی آنجا زنده شد؟</p>
+            <p style="margin:0;color:#b8b2a4;font-size:.86rem;">این یک آزمایش کوچک برای بررسی پیشنهاد است، نه تکلیف و نه تضمین موفقیت.</p>
+          </section>`;
+      }
     });
+  }
+
+  // One card, once. The selector answers a question about the learner's forty
+  // answers, not about any single major, so it is not repeated per result.
+  if (!isBranch && matched.length > 0) {
+    // The card must not repeat anything already on this page. The selector is
+    // asked about the first suggestion (it excludes that one itself); every other
+    // major shown here is filtered out below, and the heading says so.
+    const shownMajors = matched.map(m => ({ major_id: m.major_id, name: m.name })).filter(m => m.name);
+    const svSource = matched[0];
+    const svCard = svSource
+      ? renderStrategyValueAlternativesHTML(svSource.strategy_value_alternatives, shownMajors)
+      : '';
+    if (svCard) html += svCard;
   }
 
     // ذخیره برای مشاوره AI (بدون دکمه سراسری — دکمه زیر هر نتیجه است)

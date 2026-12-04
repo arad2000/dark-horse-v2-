@@ -107,7 +107,7 @@ async function testStartupMarkup() {
   assert.match(indexSource, /shell\.js\?v=\d+/);
   assert.match(shellSource, /commercial_ui\.js\?v=\d+/);
   assert.match(indexSource, /pwa-boot\.js\?v=\d+/);
-  assert.match(indexSource, /shell\.css\?v=70&ux=phase4-live-v2(&r=\d+)?" media="print"/);
+  assert.match(indexSource, /shell\.css\?v=71&ux=phase4-live-v2(&r=\d+)?" media="print"/);
   assert.match(indexSource, /journey_experience\.css\?v=3" media="print"/);
   assert.match(indexSource, /journey_experience\.js\?v=2">/);
   assert.match(indexSource, /fonts\/Vazirmatn-Variable\.woff2/);
@@ -366,7 +366,7 @@ async function testJourneyJsonDeadline() {
 
 async function testSlowStaticFallback() {
   const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
-  for (const pathname of ['spark_game.js?v=yehooyi-simple-v5',
+  for (const pathname of ['spark_game.js?v=yehooyi-simple-v6',
     'data/micro_motives.json', 'data/questions_v2.json', 'data/trait_map_v3.json', 'trait_map_v3.json']) {
     const sw = makeServiceWorker();
     const url = 'https://asbe-siah.ir/' + pathname;

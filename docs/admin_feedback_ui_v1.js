@@ -139,15 +139,48 @@
 
       list.innerHTML = rows.map(function (r) {
         var title = r && (r.suggested_major || r.exam_code || ('#' + r.id)) || 'بازخورد';
+        // Say what the person actually answered. "توصیه: خیر" used to be shown
+        // for "شاید" as well, and "دقت" was an average of four different
+        // questions, so neither number meant what the label claimed.
+        var yesNo = function (v) { return v === 'yes' ? 'بله' : v === 'maybe' ? 'شاید' : v === 'no' ? 'خیر' : '—'; };
+        var recommend = r && r.would_recommend_verbatim != null
+          ? yesNo(r.would_recommend_verbatim)
+          : (r && r.would_recommend ? 'بله' : 'خیر');
+        var pay = function (v) { return v === 'yes' ? 'بله' : v === 'maybe' ? 'شاید' : v === 'no' ? 'خیر' : '—'; };
+        // Q6 asks «آیا به انتخاب رشته بر اساس رتبه هم نیاز داری؟» — an answer to a
+        // question, not a vocabulary of its own. The form sends yes/no, but this
+        // used to look only for need/dont_need, which nothing ever wrote, so a
+        // real answer rendered as an em dash. Accept both spellings instead of
+        // betting on one.
+        var needRank = function (v) {
+          if (v === 'yes' || v === 'need') return 'بله';
+          if (v === 'no' || v === 'dont_need') return 'خیر';
+          return '—';
+        };
+        var score = function (v) { return v != null ? v : '—'; };
+        // Q5 gets its own label and its own field. `value_fit` is deliberately
+        // not shown here: the older bridge writes innovation scores into it when
+        // q5 is missing, so a number read from it is not reliably an answer to
+        // "how much do you want to see the career future?".
         var scores =
-          'رضایت: ' + (r && r.satisfaction_score != null ? r.satisfaction_score : '—') +
-          ' · دقت: ' + (r && r.accuracy_rating != null ? r.accuracy_rating : '—') +
-          ' · توصیه: ' + (r && r.would_recommend ? 'بله' : 'خیر');
+          'رضایت: ' + score(r && r.satisfaction_score) +
+          ' · دقت نتایج: ' + score(r && r.results_fit) +
+          ' · توصیه: ' + recommend +
+          ' · مفید بودن شانس قبولی: ' + score(r && r.admission_usefulness) +
+          ' · علاقه به آیندهٔ شغلی: ' + score(r && r.career_interest);
+        // Motivation signals: these are the ones that tell us whether the
+        // product is wanted, which no single average can.
+        var motivation =
+          'نیاز به رتبه: ' + needRank(r && r.motivation_ranking) +
+          ' · پرداخت برای فردیت: ' + pay(r && r.motivation_pay_individuality) +
+          ' · پرداخت برای آیندهٔ شغلی: ' + pay(r && r.motivation_pay_career) +
+          ' · نوآوری: ' + score(r && r.innovation_score);
         var comment = text(r && r.comments || '').replace(/\s*\|?\s*payload=.*$/, '').trim();
         var when = text(r && r.created_at || '').slice(0, 19).replace('T', ' ');
         return '<div style="border-top:1px solid rgba(255,255,255,.08);padding:9px 0;">' +
           '<div style="color:#f0c040;font-weight:700;">' + text(title).replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' +
           '<div>' + text(scores).replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' +
+          '<div style="color:#cbb98a;font-size:.78rem;">' + text(motivation).replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' +
           '<div style="color:#8f845f;font-size:.74rem;">' + text(when).replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' +
           (comment ? '<div style="margin-top:4px;color:#cbb98a;">' + text(comment.slice(0, 220)).replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' : '') +
           '</div>';

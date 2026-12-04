@@ -29,13 +29,13 @@ assert(css.includes('@media (prefers-reduced-motion: reduce)'));
 assert(css.includes('animation: none !important; transform: none !important;'));
 assert(!helper.includes('innerHTML'));
 // Lock every other app byte, including count labels, card renderer, scoring,
-// alternatives, profile, quota and all selection handlers, to main 4064c0dd.
+// alternatives, profile, quota and all selection handlers, with the alternatives-basis copy added to the results renderer (display only).
 let normalized=app.slice(0,start)+app.slice(end);
 for(const stage of ['realm','subRealm','narrowPath']){
  const call="\n"+(stage==='realm'?'    ':'  ')+"dhEmphasizeExplorationCounts('"+stage+"');";
  assert.equal(normalized.split(call).length-1,1);normalized=normalized.replace(call,'');
 }
-assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'),'129f023915197fca274920292fbf1092880aa548a073a60862d369d447f36d28');
+assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'),'e72c00547f63688a7eba6395672f1935515ede25840c5418e013fb8d1bc1abe4');
 const html=fs.readFileSync('docs/index.html','utf8');
-assert(html.includes('journey_experience.css?v=3'));assert(html.includes('&r=283&next-step='));
+assert(html.includes('journey_experience.css?v=3'));assert(html.includes('&r=289&next-step='));
 console.log('PASS count emphasis: once/stage/app-load, no replay, reduced motion, safe fallback, no persistence; all other app bytes unchanged');
