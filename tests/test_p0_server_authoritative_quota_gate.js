@@ -291,7 +291,7 @@ async function run() {
       if (target.includes('trait_map_v3.json')) return jsonResponse(200, traitMapRaw);
 
       if (target.includes('/api/v1/billing/packs')) {
-        return jsonResponse(200, { packs: [{ code: 'pack_3_tests', credits: 3, price_minor: 2490000 }] });
+        return jsonResponse(200, { packs: [{ code: 'pack_2_tests', credits: 2, price_minor: 3900000 }, { code: 'pack_1_test', credits: 1, price_minor: 2490000 }] });
       }
 
       if (target.includes('/api/v1/me/quota')) {
@@ -571,7 +571,7 @@ async function run() {
   await flushMicrotasks();
   assert.ok(quotaRequests > quotaCallsBeforeLock, 'resetJourney() must check server quota first');
   assert.equal(sandbox.state.stage, 'results', 'resetJourney() with remaining=0 MUST NOT mutate state.stage away from results');
-  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید بسته ۳ تست'),
+  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید اعتبار سفر'),
     'resetJourney() with remaining=0 MUST open Purchase Modal');
   assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('اعتبار سفر اکتشافی شما به پایان رسیده است'),
     'Purchase Modal must display explicit quota exhaustion message');
@@ -582,7 +582,7 @@ async function run() {
   await flushMicrotasks();
   await flushMicrotasks();
   assert.equal(sandbox.state.stage, 'results', 'startNewJourney() with remaining=0 MUST NOT mutate state.stage');
-  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید بسته ۳ تست'),
+  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید اعتبار سفر'),
     'startNewJourney() with remaining=0 MUST open Purchase Modal');
 
   // 1b-2. Direct `goTo('splash')`, `goTo('realm')`, and `dhJumpToStage('realm')` from finished Results with remaining=0 MUST NOT mutate `state.stage`!
@@ -592,7 +592,7 @@ async function run() {
     await flushMicrotasks();
     await flushMicrotasks();
     assert.equal(sandbox.state.stage, 'results', `goTo('${blockedTarget}') with remaining=0 MUST NOT mutate state.stage`);
-    assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید بسته ۳ تست'),
+    assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید اعتبار سفر'),
       `goTo('${blockedTarget}') with remaining=0 MUST open Purchase Modal`);
   }
   elements.delete('dh-commercial-overlay');
@@ -600,7 +600,7 @@ async function run() {
   await flushMicrotasks();
   await flushMicrotasks();
   assert.equal(sandbox.state.stage, 'results', 'dhJumpToStage("realm") with remaining=0 MUST NOT mutate state.stage');
-  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید بسته ۳ تست'),
+  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید اعتبار سفر'),
     'dhJumpToStage("realm") with remaining=0 MUST open Purchase Modal');
 
   // 1c. Clicking bottom Tabbar `[سفر]` (`switchTab('journey')`) or `startServerAuthorizedJourney()` with `remaining=0`!
@@ -609,7 +609,7 @@ async function run() {
   await flushMicrotasks();
   await flushMicrotasks();
   assert.equal(sandbox.__dhInJourney, false, 'Tabbar journey button with remaining=0 must keep user out of journey');
-  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید بسته ۳ تست'),
+  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید اعتبار سفر'),
     'Tabbar journey button with remaining=0 MUST open Purchase Modal');
 
   // 1d. Uncharged session + `remaining=0`: Home MUST NOT render `#dh-active-place-banner` AND `DHShell.startJourney()` MUST NOT open journey or mutate stage!
@@ -631,7 +631,7 @@ async function run() {
   assert.equal(sandbox.__dhInJourney, false, 'Forged localStorage charge marker MUST be rejected by server check');
   assert.equal(sandbox.state.stage, stageBeforeBlockedReturn, 'Blocked startJourney() MUST NOT mutate state.stage');
   assert.equal(localStorage.getItem('dh_quota_charged_session_v1'), null, 'Forged charge marker must be purged');
-  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید بسته ۳ تست'),
+  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید اعتبار سفر'),
     'Resuming forged uncharged session with remaining=0 MUST open Purchase Modal');
 
   // 1d-2. Logged-out state: Home MUST NOT render `#dh-active-place-banner` either!
@@ -652,7 +652,7 @@ async function run() {
   await flushMicrotasks();
   await flushMicrotasks();
   assert.equal(sandbox.__dhInJourney, false, 'Direct render() of unverified stage MUST be blocked');
-  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید بسته ۳ تست'),
+  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید اعتبار سفر'),
     'Direct render() of unverified stage with remaining=0 MUST open Purchase Modal');
 
   // ==================== 5) ZERO SILENT SWALLOWING ON 402 / 403 / 409 CONSUME ERRORS ====================
@@ -680,7 +680,7 @@ async function run() {
       `HTTP ${statusCode} on consume MUST render visible alert UI (never swallowed)`);
     assert.ok(getEl('app').innerHTML.includes('تهیهٔ اعتبار'),
       `HTTP ${statusCode} error UI MUST offer direct تهیهٔ اعتبار CTA`);
-    assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید بسته ۳ تست'),
+    assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید اعتبار سفر'),
       `HTTP ${statusCode} on consume MUST automatically open Purchase Modal`);
   }
 
@@ -703,7 +703,7 @@ async function run() {
   assert.equal(sandbox.__dhInJourney, false, 'remaining=0 startJourney must keep user on Home');
   assert.ok(!getEl('dh-commercial-overlay').innerHTML.includes('شناسهٔ تخصیص‌یافته'),
     'remaining=0 startJourney MUST NEVER display session-id error dialog');
-  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید بسته ۳ تست'),
+  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید اعتبار سفر'),
     'remaining=0 startJourney MUST open Purchase Modal cleanly');
 
   // 6b. remaining=1 + «شروع سفر» -> clean splash & realm entry without error (even with leftover charged marker from earlier session!)
@@ -731,7 +731,7 @@ async function run() {
   elements.delete('dh-commercial-overlay');
   await sandbox.DHShell.startJourney();
   await flushMicrotasks();
-  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید بسته ۳ تست'),
+  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید اعتبار سفر'),
     'After completing journey (remaining=0), clicking شروع سفر MUST open Purchase Modal ONLY');
   assert.ok(!getEl('dh-commercial-overlay').innerHTML.includes('شناسهٔ تخصیص‌یافته'),
     'After completing journey (remaining=0), clicking شروع سفر MUST NOT show error dialog');
@@ -792,7 +792,7 @@ async function run() {
   await sandbox.DHCommercialUI.startServerAuthorizedJourney();
   await flushMicrotasks();
   assert.equal(sandbox.__dhInJourney, false, 'With remaining=0 after journey completion, City of Dreams MUST NOT open');
-  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید بسته ۳ تست'),
+  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید اعتبار سفر'),
     'Second attempt with remaining=0 MUST open ONLY Purchase Modal');
   assert.equal(localStorage.getItem('dh_quota_charged_session_v1'), null,
     'Finished session CHARGED marker must be purged on new-journey attempt');
@@ -855,7 +855,7 @@ async function run() {
   await sandbox.DHCommercialUI.startServerAuthorizedJourney();
   await flushMicrotasks();
   assert.equal(sandbox.__dhInJourney, false, '3rd attempt with remaining=0 MUST NOT enter City of Dreams');
-  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید بسته ۳ تست'),
+  assert.ok(getEl('dh-commercial-overlay').innerHTML.includes('خرید اعتبار سفر'),
     '3rd attempt with remaining=0 MUST open Purchase Modal ONLY');
 
   // 7c. Hero background shade contract (B): gentler gradient (<0.65 max alpha), readable text, untouched hero images

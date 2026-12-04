@@ -176,6 +176,15 @@
     renderProfile();
   }
 
+  // The purchase dialog is identified by its own marker, not by a product
+  // sentence: the price table and the credit count are the server's, so any
+  // copy check here would silently stop matching after a plan change.
+  function isPurchaseOverlay(overlay, modalText) {
+    if (!overlay) return false;
+    if (typeof overlay.querySelector === 'function' && overlay.querySelector('#dh-buy-now')) return true;
+    return modalText.indexOf('خرید اعتبار سفر') > -1;
+  }
+
   function watchForAutoPurchase() {
     if (!document.body || typeof MutationObserver === 'undefined') return;
     new MutationObserver(function () {
@@ -183,7 +192,7 @@
       var overlay = document.getElementById('dh-commercial-overlay');
       if (!overlay) return;
       var modalText = String(overlay.textContent || '');
-      if (modalText.indexOf('خرید بسته ۳ تست') < 0) return;
+      if (!isPurchaseOverlay(overlay, modalText)) return;
       try { overlay.remove(); } catch (_) {}
       consumeAuthFlag();
       syncGrantedQuotaThenProfile();

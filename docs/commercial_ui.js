@@ -74,7 +74,7 @@
     }catch(_){}
   }
   function setBusy(b,t,n,x){if(!b)return;b.disabled=!!x;b.textContent=x?t:n;b.style.opacity=x?'.72':'';}
-  function addStyles(){if(el('dh-commercial-styles'))return;var s=document.createElement('style');s.id='dh-commercial-styles';s.textContent='.dh-commercial-overlay{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(9px)}.dh-commercial-modal{width:100%;max-width:440px;background:#161622;border:1px solid rgba(212,175,55,.45);border-radius:22px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.62);color:#eee;max-height:92vh;overflow:auto}.dh-commercial-title{color:#f0c040;text-align:center;margin:0 0 8px;font-size:1.4rem;font-weight:850}.dh-commercial-sub{color:#b7ad98;text-align:center;font-size:.88rem;line-height:1.9;margin:0 0 14px}.dh-commercial-label{display:block;color:#d7caa9;font-size:.82rem;margin:10px 2px 5px;text-align:right}.dh-commercial-field{position:relative}.dh-commercial-input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid #353545;background:#0f0f18;color:#fff;font:inherit;outline:none}.dh-commercial-input:focus{border-color:rgba(240,192,64,.78);box-shadow:0 0 0 3px rgba(240,192,64,.1)}.dh-commercial-input.has-toggle{padding-left:48px}.dh-commercial-toggle{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:#b8ad94;cursor:pointer}.dh-commercial-actions{display:flex;gap:9px;margin-top:16px}.dh-commercial-actions .btn{flex:1;margin:0;min-height:48px}.dh-commercial-error{color:#ff8787;min-height:1.45em;font-size:.83rem;line-height:1.7;margin-top:8px;text-align:right}.dh-commercial-note{color:#8f845f;font-size:.77rem;line-height:1.8;margin-top:11px;text-align:center}.dh-commercial-price{font-size:2rem;color:#f0c040;font-weight:850;text-align:center;margin:6px 0}.dh-commercial-pack{background:#10101a;border:1px solid rgba(212,175,55,.22);border-radius:14px;padding:14px;margin:12px 0;color:#cbb98a;line-height:2.05;text-align:center}.dh-commercial-pack .badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(240,192,64,.1);border:1px solid rgba(240,192,64,.22);font-size:.72rem;color:#e0c876;margin-bottom:5px}.dh-commercial-link{background:none;border:0;color:#d4af37;text-decoration:underline;cursor:pointer;font:inherit;padding:6px}.dh-commercial-divider{height:1px;background:rgba(255,255,255,.07);margin:14px 0 10px}.dh-commercial-status{display:flex;align-items:center;justify-content:center;gap:8px;font-size:.8rem;color:#9f957f;margin-top:10px}.dh-commercial-spinner{width:14px;height:14px;border:2px solid rgba(240,192,64,.2);border-top-color:#f0c040;border-radius:50%;animation:dhspin .8s linear infinite}.dh-otp-box{display:flex;gap:8px;justify-content:center;direction:ltr;margin:14px 0}.dh-otp-box input{width:46px;height:54px;text-align:center;font-size:1.35rem;font-weight:800;border-radius:12px}@keyframes dhspin{to{transform:rotate(360deg)}}';document.head.appendChild(s);}
+  function addStyles(){if(el('dh-commercial-styles'))return;var s=document.createElement('style');s.id='dh-commercial-styles';s.textContent='.dh-commercial-overlay{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(9px)}.dh-commercial-modal{width:100%;max-width:440px;background:#161622;border:1px solid rgba(212,175,55,.45);border-radius:22px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.62);color:#eee;max-height:92vh;overflow:auto}.dh-commercial-title{color:#f0c040;text-align:center;margin:0 0 8px;font-size:1.4rem;font-weight:850}.dh-commercial-sub{color:#b7ad98;text-align:center;font-size:.88rem;line-height:1.9;margin:0 0 14px}.dh-commercial-label{display:block;color:#d7caa9;font-size:.82rem;margin:10px 2px 5px;text-align:right}.dh-commercial-field{position:relative}.dh-commercial-input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid #353545;background:#0f0f18;color:#fff;font:inherit;outline:none}.dh-commercial-input:focus{border-color:rgba(240,192,64,.78);box-shadow:0 0 0 3px rgba(240,192,64,.1)}.dh-commercial-input.has-toggle{padding-left:48px}.dh-commercial-toggle{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:#b8ad94;cursor:pointer}.dh-commercial-actions{display:flex;gap:9px;margin-top:16px}.dh-commercial-actions .btn{flex:1;margin:0;min-height:48px}.dh-commercial-error{color:#ff8787;min-height:1.45em;font-size:.83rem;line-height:1.7;margin-top:8px;text-align:right}.dh-commercial-note{color:#8f845f;font-size:.77rem;line-height:1.8;margin-top:11px;text-align:center}.dh-commercial-price{font-size:2rem;color:#f0c040;font-weight:850;text-align:center;margin:6px 0}.dh-commercial-pack{background:#10101a;border:1px solid rgba(212,175,55,.22);border-radius:14px;padding:14px;margin:12px 0;color:#cbb98a;line-height:2.05;text-align:center}.dh-commercial-tiers{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}.dh-commercial-tier{display:flex;align-items:center;gap:10px;padding:13px 14px;border-radius:13px;border:1px solid #353545;background:#10101a;color:#e6dcc6;font-size:.92rem;cursor:pointer;line-height:1.7}.dh-commercial-tier:has(input:checked){border-color:rgba(240,192,64,.7);background:rgba(240,192,64,.08)}.dh-commercial-tier input{accent-color:#f0c040;width:18px;height:18px}.dh-commercial-pack .badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(240,192,64,.1);border:1px solid rgba(240,192,64,.22);font-size:.72rem;color:#e0c876;margin-bottom:5px}.dh-commercial-link{background:none;border:0;color:#d4af37;text-decoration:underline;cursor:pointer;font:inherit;padding:6px}.dh-commercial-divider{height:1px;background:rgba(255,255,255,.07);margin:14px 0 10px}.dh-commercial-status{display:flex;align-items:center;justify-content:center;gap:8px;font-size:.8rem;color:#9f957f;margin-top:10px}.dh-commercial-spinner{width:14px;height:14px;border:2px solid rgba(240,192,64,.2);border-top-color:#f0c040;border-radius:50%;animation:dhspin .8s linear infinite}.dh-otp-box{display:flex;gap:8px;justify-content:center;direction:ltr;margin:14px 0}.dh-otp-box input{width:46px;height:54px;text-align:center;font-size:1.35rem;font-weight:800;border-radius:12px}@keyframes dhspin{to{transform:rotate(360deg)}}';document.head.appendChild(s);}
   function closeModal(){var o=el('dh-commercial-overlay');if(o)o.remove();}
   function showModal(html){
     if(!document||!document.body) throw new Error('auth-ui-dom-not-ready');
@@ -273,13 +273,16 @@
     var alertHtml=exhaustedMsg
       ?'<div id="dh-quota-exhausted-alert" role="alert" style="margin:0 0 12px;padding:11px 13px;border-radius:12px;border:1px solid rgba(240,192,64,.42);background:rgba(240,192,64,.1);color:#f5dfa0;font-size:.84rem;line-height:1.85;text-align:right;">'+escapeHtml(exhaustedMsg)+'</div>'
       :'';
+    // The price and the credit count live in the server's plan table. The page
+    // asks for them instead of printing a number it cannot keep in sync: a
+    // hardcoded price here once meant the page and the gateway could disagree.
+    var tiersHtml='<div id="dh-buy-tiers" class="dh-commercial-tiers" role="radiogroup" aria-label="انتخاب بستهٔ اعتبار"><p class="dh-commercial-status" style="margin:2px 0 10px"><span class="dh-commercial-spinner"></span><span id="dh-buy-tiers-text">در حال دریافت بسته‌ها…</span></p></div>';
     showModal(
-      '<h2 class="dh-commercial-title">خرید بسته ۳ تست</h2>'+
+      '<h2 class="dh-commercial-title">خرید اعتبار سفر</h2>'+
       '<p class="dh-commercial-sub">پرداخت امن از طریق زرین‌پال</p>'+
       alertHtml+
-      '<div class="dh-commercial-pack"><span class="badge">بسته استاندارد</span>'+
-      '<div class="dh-commercial-price">۲۴۹٬۰۰۰ تومان</div><div>۳ تست · بدون تاریخ انقضا</div></div>'+
-      '<p class="dh-commercial-sub">مبلغ فقط از سمت سرور تعیین می‌شود.</p>'+
+      tiersHtml+
+      '<p class="dh-commercial-sub" style="margin-top:2px">مبلغ نهایی فقط از سمت سرور تعیین می‌شود.</p>'+
       '<label class="dh-commercial-label" for="dh-buy-ref">کد معرف (اختیاری)</label>'+
       '<input id="dh-buy-ref" class="dh-commercial-input" style="direction:ltr;text-align:left;" type="text" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="کد ندارید؟ خالی بگذارید">'+
       '<p id="dh-buy-ref-msg" role="status" aria-live="polite" hidden style="margin:6px 2px 0;font-size:.8rem;line-height:1.8;text-align:right;"></p>'+
@@ -289,8 +292,48 @@
         '<button type="button" class="btn btn-primary" id="dh-buy-now">پرداخت</button>'+
         '<button type="button" class="btn" id="dh-buy-close">بستن</button>'+
       '</div>'+
-      '<p class="dh-commercial-note">پس از پرداخت موفق، ۳ اعتبار به حساب اضافه می‌شود.</p>'
+      '<p class="dh-commercial-note">اعتبار پس از پرداخت موفق به حساب اضافه می‌شود و تاریخ انقضا ندارد.</p>'
     );
+    // Selected plan code. Empty means "whatever the server sells by default",
+    // which keeps this dialog working against an API that has one plan only.
+    var SELECTED_PLAN='';
+    function faDigits(v){return String(v==null?'':v).replace(/[0-9]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'[Number(d)];});}
+    function faMoney(minor){
+      var n=Number(minor);
+      if(!Number.isFinite(n)||n<=0)return '';
+      var toman=Math.round(n/10); // amounts are IRR minor units (rial x100)
+      return faDigits(String(toman).replace(/\B(?=(\d{3})+(?!\d))/g,'٬'));
+    }
+    function paintTiers(packs){
+      var box=el('dh-buy-tiers');
+      if(!box)return;
+      if(!Array.isArray(packs)||packs.length===0){
+        box.innerHTML='<p class="dh-commercial-status" style="margin:0">بستهٔ اعتبار در حال حاضر از این صفحه قابل انتخاب نیست؛ پرداخت با بستهٔ پیش‌فرض ادامه می‌یابد.</p>';
+        return;
+      }
+      var rows=packs.map(function(p,i){
+        var code=String((p&&(p.code||p.plan_code))||'');
+        var credits=Number(p&&(p.credits||p.credits_granted||(p.features&&p.features.tests)))||0;
+        var price=faMoney(p&&(p.price_minor||p.amount_minor));
+        var label=(credits>0?faDigits(credits)+' سفر':'اعتبار سفر')+(price?' · '+price+' تومان':'');
+        var checked=i===0?' checked':'';
+        return '<label class="dh-commercial-tier"><input type="radio" name="dh-buy-plan" value="'+escapeHtml(code)+'"'+checked+'>'+
+               '<span>'+label+'</span></label>';
+      }).join('');
+      box.innerHTML=rows;
+      SELECTED_PLAN=String((packs[0]&&(packs[0].code||packs[0].plan_code))||'');
+      Array.prototype.forEach.call(box.querySelectorAll('input[name="dh-buy-plan"]'),function(radio){
+        radio.onchange=function(){if(radio.checked)SELECTED_PLAN=radio.value;};
+      });
+    }
+    try{
+      if(global.DHAuth&&typeof global.DHAuth.packs==='function'){
+        global.DHAuth.packs().then(function(d){
+          var list=d&&(d.packs||d.plans||(Array.isArray(d)?d:null));
+          paintTiers(list);
+        }).catch(function(){paintTiers(null);});
+      }else{paintTiers(null);}
+    }catch(_){paintTiers(null);}
     function unlock(){BUSY=false;try{var b=el('dh-buy-now');if(b){b.disabled=false;setBusy(b,'','پرداخت',false);}}catch(_){}try{var s=el('dh-buy-status');if(s)s.hidden=true;}catch(_){}
     }
     el('dh-buy-close').onclick=function(ev){if(ev){ev.preventDefault();ev.stopPropagation();}unlock();closeModal();};
@@ -322,7 +365,7 @@
         }
       }
       try{
-        var p=await global.DHAuth.createPayment();
+        var p=await global.DHAuth.createPayment(SELECTED_PLAN);
         payUrl=(p&&(p.payment_url||p.paymentUrl||p.url))||'';
         if(!payUrl)throw new Error('آدرس درگاه از سرور نیامد.');
         if(s)s.hidden=true;
