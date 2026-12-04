@@ -25,17 +25,33 @@ for(const basis of ['strategy','value','both']){
 }
 assert(render({...base,status:'insufficient_data',items:[]}).includes('اطلاعات کافی برای بررسی سازگاری'));
 assert(render({...base,status:'no_matches_in_evaluated_dimensions',items:[]}).includes('پیدا نشد'));
-// The list must say what it is based on — and, just as important, what it ignored.
+
+/* It is a card of its own, and it says its basis in one short paragraph. */
 const explained=render({...base,items:[{major_name:'X',basis:'both',strategy:dim(.82,true),value:dim(.91,true),evidence:{}}]});
-assert(explained.includes('رشته‌های هم‌راستا با پاسخ‌های راهبردی و ارزشی شما'), 'header names the basis');
-assert(explained.includes('خرده‌انگیزه‌ها (جرقه‌ها) در این فهرست دخالتی نداشته‌اند'), 'the exclusion is stated');
-assert(explained.includes('با آن‌ها فیلتر نشده‌اند'), 'it says the list is not filtered by sparks');
-assert(/بدون درنظرگرفتن جرقه‌ها/.test(explained), 'each row repeats the basis');
-assert(!/بدون درنظرگرفتن جرقه‌ها/.test(render({...base,status:'insufficient_data',items:[]})), 'no rows, no row labels');
+assert(explained.includes('class="dh-alt-card"'), 'rendered as a standalone card');
+assert(explained.includes('رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما'), 'header names both axes');
+assert(explained.includes('فقط بر پایهٔ ۴۰ پاسخ شما'), 'the card says how many answers it used');
+assert(explained.includes('۲۵ موقعیت «آینه» (سبک فکری) و ۱۵ «دوراهی» (ارزش بنیادی)'), 'it names the 25 + 15 split');
+assert(explained.includes('جرقه‌ها در این فهرست نقشی ندارند'), 'the exclusion is stated');
+assert(explained.includes('با جرقه‌هایت فیلتر نشده‌اند'), 'it says the list is not filtered by sparks');
+assert(explained.includes('نمایش امتیازها'), 'scores are one tap away, not in the way');
+assert(/<details class="dh-alt-score">/.test(explained), 'scores live in a collapsed details');
+
+/* It appears once per results page, outside the per-result loop. */
+const callSites=(app.match(/renderStrategyValueAlternativesHTML\(/g)||[]).length;
+assert.strictEqual(callSites,2,'one definition and exactly one call site');
+assert(!/matched\.forEach\(\(r, ri\)[\s\S]{0,4000}?renderStrategyValueAlternativesHTML/.test(app),
+  'the card is not rendered inside the per-result loop');
+assert(app.includes("if (!isBranch && matched.length > 0) {"), 'the card is gated to majors, once');
+assert(!app.includes('renderStrategyValueAlternativesHTML(r.strategy_value_alternatives)'),
+  'no per-card S/V block remains');
+
+/* and the empty state does not invent rows. */
 const emptyBasis=render({...base,status:'no_matches_in_evaluated_dimensions',items:[]});
-assert(emptyBasis.includes('فقط دربارهٔ پاسخ‌های راهبردی و ارزشی است'), 'the empty message scopes itself too');
-assert(emptyBasis.includes('جرقه‌ها بررسی نشده‌اند'), 'the empty message says sparks were not checked');
-assert(app.includes('!isBranch ? renderStrategyValueAlternativesHTML(r.strategy_value_alternatives)'));
+assert(emptyBasis.includes('dh-alt-card'), 'the card still renders when empty');
+assert(!emptyBasis.includes('dh-alt-item'), 'no rows when there is nothing to show');
+// The old per-card wiring is gone on purpose; branches keep their own field.
+assert(!app.includes('renderStrategyValueAlternativesHTML(r.strategy_value_alternatives)'));
 assert(app.includes('alternative_paths: isBranch ?'));
-assert(fs.readFileSync('docs/index.html','utf8').includes('&r=286&next-step='));
+assert(fs.readFileSync('docs/index.html','utf8').includes('&r=287&next-step='));
 console.log('PASS S/V results: reasons, scores, unknown/empty/legacy, escaping, coverage, branch isolation');

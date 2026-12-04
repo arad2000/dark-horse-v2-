@@ -3283,10 +3283,10 @@ async function fetchWithRetry(url, options, maxRetries = 3) {
 
 function renderStrategyValueAlternativesHTML(selection) {
   if (!selection || selection.method !== 'user_strategy_and_value_gt70_v1') {
-    return '<p class="dh-stage-hint">برای این نتیجه، پیشنهاد مبتنی بر راهبرد و ارزش ثبت نشده است؛ محاسبهٔ تازه لازم است.</p>';
+    return '<p class="dh-stage-hint">برای این بخش، پیشنهاد مبتنی بر راهبرد و ارزش ثبت نشده است؛ محاسبهٔ تازه لازم است.</p>';
   }
   const rows = Array.isArray(selection.items) ? selection.items.slice(0, 3) : [];
-  const labels = {both:'هم‌راستا با پاسخ‌های راهبردی و ارزشی شما (بدون درنظرگرفتن جرقه‌ها)', strategy:'هم‌راستا با پاسخ‌های راهبردی شما (بدون درنظرگرفتن جرقه‌ها)', value:'هم‌راستا با پاسخ‌های ارزشی شما (بدون درنظرگرفتن جرقه‌ها)'};
+  const labels = {both:'هم‌راستا با پاسخ‌های راهبردی و ارزشی شما', strategy:'هم‌راستا با پاسخ‌های راهبردی شما', value:'هم‌راستا با پاسخ‌های ارزشی شما'};
   function dimension(label, data) {
     if (!data || data.status !== 'evaluated' || typeof data.score !== 'number' || !Number.isFinite(data.score)) {
       return label + ': اطلاعات کافی برای بررسی موجود نیست.';
@@ -3295,35 +3295,37 @@ function renderStrategyValueAlternativesHTML(selection) {
     return label + ': ' + escapeHtml(dhFaNum(Number((data.score * 100).toFixed(2)))) + '٪ — ' +
       (data.qualifies ? 'بالاتر از آستانه' : 'از آستانه عبور نکرده است');
   }
-  // What this list is, said before the list. It is a read of the strategy and
-  // value answers only; the sparks (micro-motives) played no part in it, and the
-  // majors here are deliberately NOT filtered by them. Saying so is the whole
-  // point: otherwise the learner cannot tell why a major is on this list.
-  let html = '<section style="margin:10px 0;"><h4>رشته‌های هم‌راستا با پاسخ‌های راهبردی و ارزشی شما</h4>' +
-    '<p class="dh-alt-basis">بر پایهٔ پاسخ‌های شما در «آینه» (۲۵ موقعیت) و «دوراهی» (۱۵ انتخاب ارزشی). ' +
-    '<strong>خرده‌انگیزه‌ها (جرقه‌ها) در این فهرست دخالتی نداشته‌اند</strong> و رشته‌های این فهرست با آن‌ها فیلتر نشده‌اند؛ ' +
-    'پس ممکن است رشته‌ای اینجا بیاید که با جرقه‌هایت هم‌خوان نباشد، یا رشته‌ای که با جرقه‌هایت می‌خواند اینجا نباشد.</p>';
+
+  // A separate card, not a footnote under every discovered major. This list is
+  // about the forty answers on their own; it is not a property of any one major.
+  let html = '<section class="dh-alt-card" aria-label="رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری">' +
+    '<h4>رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما</h4>' +
+    '<p class="dh-alt-basis">فقط بر پایهٔ ۴۰ پاسخ شما: ۲۵ موقعیت «آینه» (سبک فکری) و ۱۵ «دوراهی» (ارزش بنیادی). ' +
+    '<strong>جرقه‌ها در این فهرست نقشی ندارند</strong> و این رشته‌ها با جرقه‌هایت فیلتر نشده‌اند.</p>';
+
   if (!rows.length) {
-    html += '<p>' + (selection.status === 'insufficient_data'
+    html += '<p class="dh-alt-empty">' + (selection.status === 'insufficient_data'
       ? 'اطلاعات کافی برای بررسی سازگاری این بخش موجود نیست.'
-      : 'در بخش‌های قابل‌بررسی، رشته‌ای که هم در راهبردها و هم در ارزش‌ها بالاتر از ۷۰٪ باشد پیدا نشد. ' +
-        'این نتیجه فقط دربارهٔ پاسخ‌های راهبردی و ارزشی است؛ جرقه‌ها بررسی نشده‌اند.') + '</p>';
+      : 'در بخش‌های قابل‌بررسی، رشته‌ای که هم در راهبردها و هم در ارزش‌ها بالاتر از ۷۰٪ باشد پیدا نشد.') + '</p>';
+  } else {
+    html += '<ul class="dh-alt-list">' + rows.map(row => {
+      if (!labels[row.basis]) return '';
+      const evidence = row.evidence || {};
+      const noDiscrimination = evidence.uniform_strategy_rows > 0 || evidence.equal_value_pairs > 0;
+      return '<li class="dh-alt-item">' +
+        '<strong>' + escapeHtml(row.major_name || '') + '</strong>' +
+        '<span class="dh-alt-reason">' + labels[row.basis] + '</span>' +
+        '<details class="dh-alt-score"><summary>نمایش امتیازها</summary>' +
+          '<p>' + dimension('سبک فکری', row.strategy) + '<br>' + dimension('ارزش‌ها', row.value) + '</p>' +
+          (noDiscrimination ? '<small>بخشی از وزن‌های این رشته میان گزینه‌ها تفاوتی ندارند؛ نمرهٔ بالا به‌تنهایی شاهد تمایز قوی نیست.</small>' : '') +
+        '</details></li>';
+    }).join('') + '</ul>';
   }
-  rows.forEach(row => {
-    if (!labels[row.basis]) return;
-    html += '<article style="border:1px solid rgba(240,192,64,.35);border-radius:10px;padding:12px;margin:8px 0;">' +
-      '<strong>' + escapeHtml(row.major_name || '') + '</strong><p>' + labels[row.basis] + '</p>' +
-      '<p>' + dimension('راهبردها', row.strategy) + '<br>' + dimension('ارزش‌ها', row.value) + '</p>';
-    const evidence = row.evidence || {};
-    if (evidence.uniform_strategy_rows > 0 || evidence.equal_value_pairs > 0) {
-      html += '<small>بخشی از وزن‌های این رشته میان گزینه‌ها تفاوتی ندارند؛ نمرهٔ بالا به‌تنهایی شاهد تمایز قوی نیست.</small>';
-    }
-    html += '</article>';
-  });
+
   if (selection.coverage && selection.coverage.incomplete) {
-    html += '<p>پوشش داده‌ها برای بخشی از کاتالوگ یا پاسخ‌ها کامل نیست؛ موارد نامشخص، ناسازگار محسوب نشده‌اند.</p>';
+    html += '<p class="dh-alt-note">پوشش داده‌ها برای بخشی از کاتالوگ یا پاسخ‌ها کامل نیست؛ موارد نامشخص، ناسازگار محسوب نشده‌اند.</p>';
   }
-  return html + '<small>این درصدها امتیاز سازگاری با پاسخ‌ها و وزن‌های سامانه‌اند، نه احتمال موفقیت یا تضمین تناسب نهایی رشته.</small></section>';
+  return html + '<p class="dh-alt-note">این درصدها سازگاری با پاسخ‌های شماست، نه احتمال قبولی یا تضمین تناسب.</p></section>';
 }
 
 // ==================== توضیح مشاوره‌ای (Cloudflare Workers AI) ====================
@@ -3693,7 +3695,7 @@ function displayResults(data, type) {
                 </div>` : ''}
             </div>` : ''}
 
-          ${!isBranch ? renderStrategyValueAlternativesHTML(r.strategy_value_alternatives) : r.alternative_paths && r.alternative_paths.length > 0 ? `
+          ${isBranch && r.alternative_paths && r.alternative_paths.length > 0 ? `
             <div style="margin:10px 0;">
               <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:6px;">مسیرهای نزدیک و جایگزین:</div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
@@ -3734,6 +3736,14 @@ function displayResults(data, type) {
           </section>`;
       }
     });
+  }
+
+  // One card, once. The selector answers a question about the learner's forty
+  // answers, not about any single major, so it is not repeated per result.
+  if (!isBranch && matched.length > 0) {
+    const svSource = matched.find(m => m.strategy_value_alternatives) || matched[0];
+    const svCard = svSource ? renderStrategyValueAlternativesHTML(svSource.strategy_value_alternatives) : '';
+    if (svCard) html += svCard;
   }
 
     // ذخیره برای مشاوره AI (بدون دکمه سراسری — دکمه زیر هر نتیجه است)

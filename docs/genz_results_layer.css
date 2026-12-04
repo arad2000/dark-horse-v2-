@@ -157,15 +157,60 @@
   outline-offset: 3px;
 }
 
-/* Why a major is on this list: said once, quietly, above it. */
+
+/* One standalone card: the forty answers on their own, not a property of a major. */
+#app .dh-alt-card {
+  margin: 18px 0 8px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  background: #151824;
+  text-align: right;
+}
+#app .dh-alt-card h4 {
+  margin: 0 0 8px;
+  color: #f0d58c;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.7;
+}
 #app .dh-alt-basis {
-  margin: 6px 0 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #131621;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 0 0 12px;
   color: #b8b2a4;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   line-height: 1.9;
 }
 #app .dh-alt-basis strong { color: #e8e2d6; font-weight: 700; }
+#app .dh-alt-list { margin: 0; padding: 0; list-style: none; }
+#app .dh-alt-item {
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+#app .dh-alt-item:first-child { border-top: 0; padding-top: 0; }
+#app .dh-alt-item > strong {
+  display: block;
+  color: #f5efe2;
+  font-size: 0.96rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+#app .dh-alt-reason {
+  display: block;
+  color: #9d988c;
+  font-size: 0.78rem;
+  line-height: 1.8;
+}
+#app .dh-alt-score { margin-top: 6px; }
+#app .dh-alt-score > summary {
+  list-style: none;
+  cursor: pointer;
+  color: #8f8878;
+  font-size: 0.75rem;
+  border-bottom: 1px dotted rgba(143, 136, 120, 0.5);
+  display: inline-block;
+}
+#app .dh-alt-score > summary::-webkit-details-marker { display: none; }
+#app .dh-alt-score p { margin: 6px 0 0; color: #c9c2b2; font-size: 0.78rem; line-height: 1.9; }
+#app .dh-alt-score small { color: #8f8878; font-size: 0.74rem; line-height: 1.8; }
+#app .dh-alt-empty { margin: 0 0 8px; color: #b8b2a4; font-size: 0.83rem; line-height: 1.9; }
+#app .dh-alt-note { margin: 8px 0 0; color: #8f8878; font-size: 0.74rem; line-height: 1.85; }
