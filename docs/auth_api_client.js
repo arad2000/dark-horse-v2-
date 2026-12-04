@@ -231,8 +231,18 @@
       });
     },
 
-    async createPayment() {
-      return req('/api/v1/billing/create-payment', { method: 'POST', body: '{}' });
+    async packs() {
+      return req('/api/v1/billing/packs');
+    },
+
+    // planCode is optional: without it the server picks its default plan, which
+    // is exactly what this client did before packs were selectable.
+    async createPayment(planCode) {
+      const code = String(planCode == null ? '' : planCode).trim();
+      return req('/api/v1/billing/create-payment', {
+        method: 'POST',
+        body: JSON.stringify(code ? { plan_code: code } : {})
+      });
     },
 
     async adminDashboard() {

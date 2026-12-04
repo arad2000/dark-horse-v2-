@@ -953,7 +953,7 @@ async function loadMicroMotivesMap() {
   if (_motivesLoadPromise) return _motivesLoadPromise;
   _motivesLoadPromise = (async () => {
     try {
-      const all = await fetchJourneyJson(DATA_BASE + 'micro_motives.json?v=motives-1393-v1');
+      const all = await fetchJourneyJson(DATA_BASE + 'micro_motives.json?v=motives-1393-v2');
       state.cachedMotives = all;
       all.forEach(m => { state.microMotivesMap[m.code] = m.description_fa; });
       state.motivesReady = true;
@@ -2168,7 +2168,7 @@ async function ensureSwipeDeckHydrated(rerenderWhenReady) {
   try {
     let all = state.cachedMotives;
     if (!all) {
-      all = await fetchJourneyJson(DATA_BASE + 'micro_motives.json?v=motives-1393-v1');
+      all = await fetchJourneyJson(DATA_BASE + 'micro_motives.json?v=motives-1393-v2');
       state.cachedMotives = all;
       if (Array.isArray(all)) {
         all.forEach(m => { if (m && m.code) state.microMotivesMap[m.code] = m.description_fa; });
@@ -2218,7 +2218,7 @@ async function loadSwipeCards() {
     if (state.cachedMotives) {
       all = state.cachedMotives;
     } else {
-      all = await fetchJourneyJson(DATA_BASE + 'micro_motives.json?v=motives-1393-v1');
+      all = await fetchJourneyJson(DATA_BASE + 'micro_motives.json?v=motives-1393-v2');
       state.cachedMotives = all;
       if (Array.isArray(all)) {
         all.forEach(m => { if (m && m.code) state.microMotivesMap[m.code] = m.description_fa; });
