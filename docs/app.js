@@ -3281,11 +3281,27 @@ async function fetchWithRetry(url, options, maxRetries = 3) {
 
 // ==================== DISPLAY RESULTS (نسخه نهایی با UI/UX بهبودیافته) ====================
 
-function renderStrategyValueAlternativesHTML(selection, excludedMajorName) {
+function renderStrategyValueAlternativesHTML(selection, shownMajors) {
+  const shown = Array.isArray(shownMajors) ? shownMajors : [];
+  const shownIds = new Set(shown.map(m => m && m.major_id).filter(v => v !== null && v !== undefined));
+  const shownNames = new Set(shown.map(m => m && String(m.name || '').trim()).filter(Boolean));
+
+  // The heading promises "except the majors on this page", so the filter is
+  // applied here, on the rows, and not left to the wording.
+  const notOnPage = row => {
+    if (row && row.major_id !== null && row.major_id !== undefined && shownIds.has(row.major_id)) return false;
+    const name = String((row && row.major_name) || '').trim();
+    return !(name && shownNames.has(name));
+  };
+
   if (!selection || selection.method !== 'user_strategy_and_value_gt70_v1') {
     return '<p class="dh-stage-hint">برای این بخش، پیشنهاد مبتنی بر راهبرد و ارزش ثبت نشده است؛ محاسبهٔ تازه لازم است.</p>';
   }
-  const rows = Array.isArray(selection.items) ? selection.items.slice(0, 3) : [];
+  const all = Array.isArray(selection.items) ? selection.items : [];
+  const rows = all.filter(notOnPage).filter(row => row && row.basis && row.basis in {
+    both: 1, strategy: 1, value: 1
+  }).slice(0, 3);
+  const removedCount = all.length - all.filter(notOnPage).length;
   const labels = {both:'هم‌راستا با پاسخ‌های راهبردی و ارزشی شما', strategy:'هم‌راستا با پاسخ‌های راهبردی شما', value:'هم‌راستا با پاسخ‌های ارزشی شما'};
   function dimension(label, data) {
     if (!data || data.status !== 'evaluated' || typeof data.score !== 'number' || !Number.isFinite(data.score)) {
@@ -3296,23 +3312,18 @@ function renderStrategyValueAlternativesHTML(selection, excludedMajorName) {
       (data.qualifies ? 'بالاتر از آستانه' : 'از آستانه عبور نکرده است');
   }
 
-  // A separate card, not a footnote under every discovered major. This list is
-  // about the forty answers on their own; it is not a property of any one major.
-  let html = '<section class="dh-alt-card" aria-label="رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری">' +
-    '<h4>رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما' +
-      (excludedMajorName ? ' — به‌جز «' + escapeHtml(excludedMajorName) + '» که در بالای همین صفحه آمده' : '') + '</h4>' +
+  let html = '<section class="dh-alt-card" aria-label="رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما، به‌جز رشته‌های همین صفحه">' +
+    '<h4>رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما — به‌جز رشته‌های همین صفحه</h4>' +
     '<p class="dh-alt-basis">فقط بر پایهٔ ۴۰ پاسخ شما: ۲۵ موقعیت «آینه» (سبک فکری) و ۱۵ «دوراهی» (ارزش بنیادی). ' +
-    '<strong>جرقه‌ها در این فهرست نقشی ندارند</strong> و این رشته‌ها با جرقه‌هایت فیلتر نشده‌اند.' +
-    (excludedMajorName ? ' پیشنهاد اصلی صفحه («' + escapeHtml(excludedMajorName) + '») از این فهرست کنار گذاشته شده تا دو بار تکرار نشود.' : '') +
-    '</p>';
+    '<strong>جرقه‌ها در این فهرست نقشی ندارند</strong> و این رشته‌ها با جرقه‌هایت فیلتر نشده‌اند. ' +
+    'رشته‌هایی که پیش‌تر در همین صفحه آمده‌اند اینجا تکرار نمی‌شوند.</p>';
 
   if (!rows.length) {
     html += '<p class="dh-alt-empty">' + (selection.status === 'insufficient_data'
       ? 'اطلاعات کافی برای بررسی سازگاری این بخش موجود نیست.'
-      : 'در بخش‌های قابل‌بررسی، رشته‌ای که هم در راهبردها و هم در ارزش‌ها بالاتر از ۷۰٪ باشد پیدا نشد.') + '</p>';
+      : 'در بخش‌های قابل‌بررسی، رشتهٔ دیگری بالاتر از ۷۰٪ پیدا نشد.') + '</p>';
   } else {
     html += '<ul class="dh-alt-list">' + rows.map(row => {
-      if (!labels[row.basis]) return '';
       const evidence = row.evidence || {};
       const noDiscrimination = evidence.uniform_strategy_rows > 0 || evidence.equal_value_pairs > 0;
       return '<li class="dh-alt-item">' +
@@ -3323,6 +3334,10 @@ function renderStrategyValueAlternativesHTML(selection, excludedMajorName) {
           (noDiscrimination ? '<small>بخشی از وزن‌های این رشته میان گزینه‌ها تفاوتی ندارند؛ نمرهٔ بالا به‌تنهایی شاهد تمایز قوی نیست.</small>' : '') +
         '</details></li>';
     }).join('') + '</ul>';
+    if (removedCount > 0) {
+      html += '<p class="dh-alt-note">' + dhFaNum(removedCount) +
+        ' رشته از این فهرست کنار گذاشته شد چون پیش‌تر در همین صفحه آمده بود.</p>';
+    }
   }
 
   if (selection.coverage && selection.coverage.incomplete) {
@@ -3457,6 +3472,9 @@ function displayResults(data, type) {
     }
     return {
       name: item.major_name_fa || item.branch_name_fa || fit.major_name_fa || fit.branch_name_fa || item.name || item.branch_name || 'نامشخص',
+      // Kept only so the page can tell which majors are already displayed here.
+      // Nothing scores on it.
+      major_id: item.major_id ?? fit.major_id ?? null,
       // شاخه‌ها average_score می‌دهند نه score — بدون این، همه صفر می‌شدند
       fit_score: fit.score || fit.fit_score || item.fit_score || item.average_score || 0,
       raw_components: fit.raw_components || item.raw_components || item.avg_components || {},
@@ -3744,11 +3762,14 @@ function displayResults(data, type) {
   // One card, once. The selector answers a question about the learner's forty
   // answers, not about any single major, so it is not repeated per result.
   if (!isBranch && matched.length > 0) {
-    // The list is computed for the first suggestion, which the selector then
-    // excludes. Say that in the heading: a list that silently leaves out the
-    // major above it reads as an error, not as a rule.
+    // The card must not repeat anything already on this page. The selector is
+    // asked about the first suggestion (it excludes that one itself); every other
+    // major shown here is filtered out below, and the heading says so.
+    const shownMajors = matched.map(m => ({ major_id: m.major_id, name: m.name })).filter(m => m.name);
     const svSource = matched[0];
-    const svCard = svSource ? renderStrategyValueAlternativesHTML(svSource.strategy_value_alternatives, svSource.name) : '';
+    const svCard = svSource
+      ? renderStrategyValueAlternativesHTML(svSource.strategy_value_alternatives, shownMajors)
+      : '';
     if (svCard) html += svCard;
   }
 

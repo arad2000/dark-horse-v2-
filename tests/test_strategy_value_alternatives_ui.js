@@ -31,16 +31,41 @@ const explained=render({...base,items:[{major_name:'X',basis:'both',strategy:dim
 assert(explained.includes('class="dh-alt-card"'), 'rendered as a standalone card');
 assert(explained.includes('رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما'), 'header names both axes');
 
-/* The heading must match the data: the first result is excluded, so say so. */
-const withExcluded=render({...base,items:[{major_name:'X',basis:'both',strategy:dim(.82,true),value:dim(.91,true),evidence:{}}]}, 'عکاسی');
-assert(withExcluded.includes('به‌جز «عکاسی»'), 'the heading names the excluded major');
-assert(withExcluded.includes('در بالای همین صفحه آمده'), 'it says where that major is instead');
-assert(withExcluded.includes('از این فهرست کنار گذاشته شده'), 'the basis explains the exclusion');
-const escaped=render({...base,items:[]}, '<img src=x>');
-assert(escaped.includes('&lt;img src=x&gt;') && !escaped.includes('<img src=x>'), 'the excluded name is escaped');
-const noName=render({...base,items:[]});
-assert(!noName.includes('به‌جز'), 'no exclusion clause when no name is passed');
-assert(app.includes('svSource.name'), 'the page passes the first result name');
+/* The heading promises "except the majors on this page" — so the filter must
+   remove EVERY major shown on the page, not only the first one. */
+const threeRows=[1,2,3].map(i=>({major_id:i,major_name:'M'+i,basis:'both',strategy:dim(.82,true),value:dim(.91,true),evidence:{}}));
+const onPage=[{major_id:1,name:'M1'},{major_id:2,name:'M2'}];
+const filtered=render({...base,items:threeRows}, onPage);
+assert(filtered.includes('به‌جز رشته‌های همین صفحه'), 'heading states the exclusion');
+assert(/<h4>[^<]*به‌جز رشته‌های همین صفحه<\/h4>/.test(filtered), 'the exclusion is in the heading itself, not only the basis');
+assert(filtered.includes('رشته‌هایی که پیش‌تر در همین صفحه آمده‌اند اینجا تکرار نمی‌شوند'), 'the basis repeats the rule');
+assert(!filtered.includes('>M1<'), 'the first displayed major is not repeated');
+assert(!filtered.includes('>M2<'), 'the second displayed major is not repeated either');
+assert(filtered.includes('>M3<'), 'the next major that is not on the page is shown');
+assert(/\d رشته از این فهرست کنار گذاشته شد/.test(filtered), 'the card says how many were dropped');
+
+/* ID matching must work on its own: a row whose name differs from the display
+   name (renamed catalog entry) is still the same major on the page. */
+const byIdOnly=render({...base,items:[{major_id:7,major_name:'نام دیگر',basis:'both',strategy:dim(.8,true),value:dim(.8,true),evidence:{}}]},[{major_id:7,name:'نام صفحه'}]);
+assert(!byIdOnly.includes('>نام دیگر<'), 'a major on the page is filtered by id even when the names differ');
+assert(byIdOnly.includes('رشتهٔ دیگری بالاتر از ۷۰٪ پیدا نشد'), 'and the card says so');
+
+// Name is a backstop for records that carry no id.
+const byName=render({...base,items:[{major_name:'عکاسی',basis:'both',strategy:dim(.8,true),value:dim(.8,true),evidence:{}}]},[{name:'عکاسی'}]);
+assert(!byName.includes('>عکاسی<'), 'matches by name too');
+assert(byName.includes('رشتهٔ دیگری بالاتر از ۷۰٪ پیدا نشد'), 'empty after filtering says so in those words');
+
+// Cap stays at three even when more are available.
+const seven=[...Array(7)].map((_,i)=>({major_id:100+i,major_name:'K'+i,basis:'both',strategy:dim(.8,true),value:dim(.8,true),evidence:{}}));
+const capped=render({...base,items:seven},[{major_id:1,name:'X'}]);
+assert.strictEqual((capped.match(/class="dh-alt-item"/g)||[]).length,3,'at most three rows');
+assert(capped.includes('K2')&&!capped.includes('K3'),'the three are the next ones in order');
+
+// Escaping still holds, and no "except" clause is invented when nothing is passed.
+const escaped=render({...base,items:[{major_name:'<img src=x>',basis:'both',strategy:dim(.8,true),value:dim(.8,true),evidence:{}}]});
+assert(escaped.includes('&lt;img src=x&gt;') && !escaped.includes('<img src=x>'), 'row names are escaped');
+assert(app.includes('renderStrategyValueAlternativesHTML(svSource.strategy_value_alternatives, shownMajors)'),
+  'the page passes every displayed major, not just the first');
 assert(explained.includes('فقط بر پایهٔ ۴۰ پاسخ شما'), 'the card says how many answers it used');
 assert(explained.includes('۲۵ موقعیت «آینه» (سبک فکری) و ۱۵ «دوراهی» (ارزش بنیادی)'), 'it names the 25 + 15 split');
 assert(explained.includes('جرقه‌ها در این فهرست نقشی ندارند'), 'the exclusion is stated');
@@ -64,5 +89,5 @@ assert(!emptyBasis.includes('dh-alt-item'), 'no rows when there is nothing to sh
 // The old per-card wiring is gone on purpose; branches keep their own field.
 assert(!app.includes('renderStrategyValueAlternativesHTML(r.strategy_value_alternatives)'));
 assert(app.includes('alternative_paths: isBranch ?'));
-assert(fs.readFileSync('docs/index.html','utf8').includes('&r=288&next-step='));
+assert(fs.readFileSync('docs/index.html','utf8').includes('&r=289&next-step='));
 console.log('PASS S/V results: reasons, scores, unknown/empty/legacy, escaping, coverage, branch isolation');
