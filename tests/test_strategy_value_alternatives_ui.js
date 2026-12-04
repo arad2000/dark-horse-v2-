@@ -25,7 +25,17 @@ for(const basis of ['strategy','value','both']){
 }
 assert(render({...base,status:'insufficient_data',items:[]}).includes('اطلاعات کافی برای بررسی سازگاری'));
 assert(render({...base,status:'no_matches_in_evaluated_dimensions',items:[]}).includes('پیدا نشد'));
+// The list must say what it is based on — and, just as important, what it ignored.
+const explained=render({...base,items:[{major_name:'X',basis:'both',strategy:dim(.82,true),value:dim(.91,true),evidence:{}}]});
+assert(explained.includes('رشته‌های هم‌راستا با پاسخ‌های راهبردی و ارزشی شما'), 'header names the basis');
+assert(explained.includes('خرده‌انگیزه‌ها (جرقه‌ها) در این فهرست دخالتی نداشته‌اند'), 'the exclusion is stated');
+assert(explained.includes('با آن‌ها فیلتر نشده‌اند'), 'it says the list is not filtered by sparks');
+assert(/بدون درنظرگرفتن جرقه‌ها/.test(explained), 'each row repeats the basis');
+assert(!/بدون درنظرگرفتن جرقه‌ها/.test(render({...base,status:'insufficient_data',items:[]})), 'no rows, no row labels');
+const emptyBasis=render({...base,status:'no_matches_in_evaluated_dimensions',items:[]});
+assert(emptyBasis.includes('فقط دربارهٔ پاسخ‌های راهبردی و ارزشی است'), 'the empty message scopes itself too');
+assert(emptyBasis.includes('جرقه‌ها بررسی نشده‌اند'), 'the empty message says sparks were not checked');
 assert(app.includes('!isBranch ? renderStrategyValueAlternativesHTML(r.strategy_value_alternatives)'));
 assert(app.includes('alternative_paths: isBranch ?'));
-assert(fs.readFileSync('docs/index.html','utf8').includes('&r=285&next-step='));
+assert(fs.readFileSync('docs/index.html','utf8').includes('&r=286&next-step='));
 console.log('PASS S/V results: reasons, scores, unknown/empty/legacy, escaping, coverage, branch isolation');

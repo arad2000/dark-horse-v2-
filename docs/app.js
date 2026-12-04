@@ -3286,7 +3286,7 @@ function renderStrategyValueAlternativesHTML(selection) {
     return '<p class="dh-stage-hint">برای این نتیجه، پیشنهاد مبتنی بر راهبرد و ارزش ثبت نشده است؛ محاسبهٔ تازه لازم است.</p>';
   }
   const rows = Array.isArray(selection.items) ? selection.items.slice(0, 3) : [];
-  const labels = {both:'هم‌راستا با پاسخ‌های راهبردی و ارزشی شما', strategy:'هم‌راستا با پاسخ‌های راهبردی شما', value:'هم‌راستا با پاسخ‌های ارزشی شما'};
+  const labels = {both:'هم‌راستا با پاسخ‌های راهبردی و ارزشی شما (بدون درنظرگرفتن جرقه‌ها)', strategy:'هم‌راستا با پاسخ‌های راهبردی شما (بدون درنظرگرفتن جرقه‌ها)', value:'هم‌راستا با پاسخ‌های ارزشی شما (بدون درنظرگرفتن جرقه‌ها)'};
   function dimension(label, data) {
     if (!data || data.status !== 'evaluated' || typeof data.score !== 'number' || !Number.isFinite(data.score)) {
       return label + ': اطلاعات کافی برای بررسی موجود نیست.';
@@ -3295,11 +3295,19 @@ function renderStrategyValueAlternativesHTML(selection) {
     return label + ': ' + escapeHtml(dhFaNum(Number((data.score * 100).toFixed(2)))) + '٪ — ' +
       (data.qualifies ? 'بالاتر از آستانه' : 'از آستانه عبور نکرده است');
   }
-  let html = '<section style="margin:10px 0;"><h4>گزینه‌های هم‌راستا با پاسخ‌های راهبردی و ارزشی</h4>';
+  // What this list is, said before the list. It is a read of the strategy and
+  // value answers only; the sparks (micro-motives) played no part in it, and the
+  // majors here are deliberately NOT filtered by them. Saying so is the whole
+  // point: otherwise the learner cannot tell why a major is on this list.
+  let html = '<section style="margin:10px 0;"><h4>رشته‌های هم‌راستا با پاسخ‌های راهبردی و ارزشی شما</h4>' +
+    '<p class="dh-alt-basis">بر پایهٔ پاسخ‌های شما در «آینه» (۲۵ موقعیت) و «دوراهی» (۱۵ انتخاب ارزشی). ' +
+    '<strong>خرده‌انگیزه‌ها (جرقه‌ها) در این فهرست دخالتی نداشته‌اند</strong> و رشته‌های این فهرست با آن‌ها فیلتر نشده‌اند؛ ' +
+    'پس ممکن است رشته‌ای اینجا بیاید که با جرقه‌هایت هم‌خوان نباشد، یا رشته‌ای که با جرقه‌هایت می‌خواند اینجا نباشد.</p>';
   if (!rows.length) {
     html += '<p>' + (selection.status === 'insufficient_data'
       ? 'اطلاعات کافی برای بررسی سازگاری این بخش موجود نیست.'
-      : 'در بخش‌های قابل‌بررسی، رشته‌ای که هم در راهبردها و هم در ارزش‌ها بالاتر از ۷۰٪ باشد پیدا نشد.') + '</p>';
+      : 'در بخش‌های قابل‌بررسی، رشته‌ای که هم در راهبردها و هم در ارزش‌ها بالاتر از ۷۰٪ باشد پیدا نشد. ' +
+        'این نتیجه فقط دربارهٔ پاسخ‌های راهبردی و ارزشی است؛ جرقه‌ها بررسی نشده‌اند.') + '</p>';
   }
   rows.forEach(row => {
     if (!labels[row.basis]) return;

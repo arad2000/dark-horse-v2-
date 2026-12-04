@@ -156,3 +156,16 @@
   outline: 3px solid #8bd4ff;
   outline-offset: 3px;
 }
+
+/* Why a major is on this list: said once, quietly, above it. */
+#app .dh-alt-basis {
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #131621;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #b8b2a4;
+  font-size: 0.8rem;
+  line-height: 1.9;
+}
+#app .dh-alt-basis strong { color: #e8e2d6; font-weight: 700; }
