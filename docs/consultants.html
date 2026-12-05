@@ -50,6 +50,13 @@
 <h1>همکاری با اسب سیاه</h1>
 <p class="lead">سه مسیر جدا برای سه نقش جدا. هر کدام شرایط خودش را دارد و هیچ‌کدام به‌جای دیگری نیست.</p>
 
+<div class="card warn" id="dh-program-status">
+  <h3>برنامه هنوز باز نیست</h3>
+  <p>این صفحه شرح برنامه است، نه آغاز آن. کارمزد، پنل مشاور و بسته‌ها هنوز فعال نشده‌اند.
+     تا زمانی که فرم درخواست در سرور ذخیره نشود، درخواست شما ثبت نمی‌شود و فقط از مسیر پیام‌رسان به دست ما می‌رسد.
+     هیچ کدی خودکار صادر نمی‌شود و هیچ مبلغی به کسی تعلق نمی‌گیرد.</p>
+</div>
+
 <div class="card warn">
   <h3>یک نکتهٔ صریح، پیش از هر چیز</h3>
   <p>ما به کارمندان مدرسه‌های دولتی، معلمان شاغل و مشاوران مدرسه بابت معرفی هر دانش‌آموز پولی پرداخت نمی‌کنیم.
@@ -143,13 +150,13 @@
   <div id="cf-err" class="err" role="alert" aria-live="polite"></div>
   <div id="cf-ok" class="ok" role="status" aria-live="polite"></div>
 
-  <button type="submit" class="btn" id="cf-submit">ارسال درخواست</button>
-  <p class="note">با ارسال این فرم، نام، شمارهٔ تماس، نقش و شهر شما برای بررسی همین درخواست ذخیره می‌شود.
-     پاسخ معمولاً چند روز کاری طول می‌کشد. اگر ترجیح می‌دهید مستقیم پیام بدهید، از کانال ایتا استفاده کنید.</p>
+  <button type="submit" class="btn" id="cf-submit">آماده‌سازی درخواست</button>
+  <p class="note" id="cf-storage-note">در حال حاضر فرم به سرور وصل نیست؛ با زدن این دکمه اطلاعات شما
+     فقط در همین صفحه آماده می‌شود و چیزی ذخیره نمی‌شود. اگر ترجیح می‌دهید مستقیم پیام بدهید، از کانال ایتا استفاده کنید.</p>
 </form>
 
 <div class="card" id="cf-manual" hidden>
-  <h3>درخواست شما ثبت شد</h3>
+  <h3>درخواست شما هنوز ثبت نشده است</h3>
   <p id="cf-manual-text">برای ادامه، همین اطلاعات را در کانال ایتا برای ما بفرستید.</p>
   <a class="btn ghost" href="https://eitaa.com/asbe_siah" target="_blank" rel="noopener noreferrer">رفتن به کانال ایتا</a>
 </div>
@@ -161,7 +168,7 @@
   <h3>کارمزد از ثبت‌نام است یا از خرید؟</h3>
   <p>فقط از خرید. ثبت‌نام فقط شمرده می‌شود و به نام مشاور ثبت می‌گردد.</p>
   <h3>چه زمانی پرداخت می‌شود؟</h3>
-  <p>پس از پایان پنجرهٔ انتساب و با تأیید دستی. مبلغ و تاریخ در قرارداد شما نوشته شده است.</p>
+  <p>هیچ پرداختی در جریان نیست. برنامه هنوز باز نشده؛ پس از فعال‌شدن، پرداخت پس از پایان پنجرهٔ انتساب و با تأیید دستی انجام می‌شود و مبلغ و تاریخ در قرارداد نوشته می‌شود.</p>
 </div>
 
 <footer class="dh-support-foot" id="dh-support-foot">
@@ -216,16 +223,19 @@
 
     if (btn) { btn.disabled = true; btn.textContent = 'در حال ارسال…'; }
 
+    // The endpoint does not exist yet. Until it does, nothing may claim the
+    // application was stored: the form prepares a message for the eitaa
+    // channel and says so in the same words whether fetch fails or is absent.
     function manualFallback() {
       var manual = byId('cf-manual');
       var text = byId('cf-manual-text');
       if (text) {
-        text.textContent = 'درخواست از این مسیر ثبت نشد. همین اطلاعات را در کانال ایتا برای ما بفرستید: '
+        text.textContent = 'درخواست شما هنوز جایی ذخیره نشده است. همین اطلاعات را خودتان در کانال ایتا بفرستید: '
           + name + ' · ' + phone + ' · نقش: ' + role + (city ? ' · ' + city : '');
       }
       if (manual) manual.hidden = false;
-      setMsg(errEl, okEl, '', 'درخواست برای بررسی ثبت شد.');
-      if (btn) { btn.disabled = false; btn.textContent = 'ارسال دوباره'; }
+      setMsg(errEl, okEl, '', 'اطلاعات آماده شد؛ برای ثبت، آن را در کانال ایتا بفرستید.');
+      if (btn) { btn.disabled = false; btn.textContent = 'آماده‌سازی دوباره'; }
     }
 
     var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
@@ -240,10 +250,13 @@
       if (timer !== null) clearTimeout(timer);
       if (!res.ok) throw new Error('http_' + res.status);
       return res.json().catch(function () { return {}; });
-    }).then(function () {
+    }).then(function (body) {
+      // A 2xx is only "stored" if the server says so. Anything else - including
+      // an older deployment that answers 200 without persisting - falls back.
+      if (!body || body.stored !== true) throw new Error('not_stored');
       setMsg(errEl, okEl, '', 'درخواست ثبت شد. اگر تأیید شد، برای تعیین مرحلهٔ بعد با شما تماس می‌گیریم.');
       form.reset();
-      if (btn) { btn.disabled = false; btn.textContent = 'ارسال درخواست'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'آماده‌سازی درخواست'; }
     }).catch(function () {
       if (timer !== null) clearTimeout(timer);
       manualFallback();

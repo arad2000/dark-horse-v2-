@@ -167,6 +167,32 @@ function loadCapture(opts) {
   assert(/۳۰ روز/.test(page), 'the attribution/payout delay is stated');
 }
 
+/* ---------- 7b. nothing may claim the application was stored ---------- */
+{
+  const page = read('consultants.html');
+  // The supervisor's rule, in three parts: the page says the programme is not
+  // open, it never says "درخواست ثبت شد" without the server confirming storage,
+  // and the fallback says plainly that nothing was saved.
+  assert(/برنامه هنوز باز نیست/.test(page),
+    'the page must state that the programme is not open yet');
+  assert(!/درخواست برای بررسی ثبت شد/.test(page),
+    'the fallback must not claim the application is being reviewed');
+  assert(/هنوز جایی ذخیره نشده/.test(page),
+    'the fallback must say the application was not stored');
+  assert(/data\.stored !== true/.test(page) || /body\.stored !== true/.test(page),
+    'a 2xx alone must not count as stored');
+  assert(/در حال حاضر فرم به سرور وصل نیست/.test(page),
+    'the form must say it is not connected to the server');
+  // The one sentence that is allowed to say "ثبت شد" must be behind stored===true.
+  const okLine = page.indexOf('درخواست ثبت شد');
+  const storeCheck = page.indexOf('.stored !== true');
+  assert(okLine > -1, 'the confirmed sentence still exists');
+  assert(storeCheck > -1 && storeCheck < okLine,
+    'the storage check must run before the confirmed sentence can be shown');
+  assert(!/کارمزد، پنل مشاور و بسته‌ها هنوز فعال نشده/.test(page) === false,
+    'the banner lists what is not active');
+}
+
 /* ---------- 8. the form validates before it posts ---------- */
 {
   const page = read('consultants.html');

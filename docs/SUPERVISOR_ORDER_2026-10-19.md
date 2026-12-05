@@ -81,3 +81,35 @@ written promises commission "from purchases, 30-day delay". Two readings:
 
 This Draft implements (a) with explicit wording that nothing is activated
 automatically, and (b) is satisfied by simply not merging. Say which.
+
+---
+
+## Round 30 order — both PRs stay Draft
+
+1. **Neither #406 nor #423 merges.** #406 stays Draft because of the
+   `micro_motives` rewrite; #423 stays Draft until the server really has the
+   application endpoint and the commission.
+2. **If the counsellor page is ever published**, it must say the programme is
+   not open yet.
+3. **The page may not say «درخواست ثبت شد»** while the server has not stored
+   anything.
+
+Applied on `feat/consultant-program-draft`:
+
+| item | before | now |
+|---|---|---|
+| programme status | nowhere on the page | banner: «برنامه هنوز باز نیست» + lists what is not active |
+| form note | "your details will be stored" | "the form is not connected to the server; nothing is stored" |
+| button | «ارسال درخواست» | «آماده‌سازی درخواست» |
+| success path | any 2xx = «درخواست ثبت شد» | only `body.stored === true` may say that; anything else falls back |
+| fallback card | «درخواست برای بررسی ثبت شد» + «درخواست شما ثبت شد» | «درخواست شما هنوز ثبت نشده است» + «هنوز جایی ذخیره نشده» |
+| FAQ payout | described as if live | "no payment is in progress; the programme is not open" |
+
+Locked by three new mutations (banner removed, `stored` check removed, fallback
+claims review) — all three are caught by
+`tests/test_referral_capture_and_consultants.js`.
+
+Still untouched, byte-identical to `main`: `docs/app.js`,
+`docs/data/micro_motives.json`, `docs/commercial_ui.js`,
+`docs/auth_api_client.js`, `docs/commercial_ui_bridge_v2.js`,
+`docs/post_auth_flow_policy.js`, `docs/shell.js`, `docs/index.html`.
