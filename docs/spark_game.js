@@ -63,9 +63,7 @@
       '#dh-spark-lab .lab-chain-label{display:inline-block;min-width:62px;font-size:.72rem;color:#8f8878}',
       '#dh-spark-lab .lab-chain-value{font-size:.87rem;color:#e8e3d6}',
       '#dh-spark-lab .lab-chain-spark .lab-chain-value{color:#f5d472;font-weight:600}',
-      '#dh-spark-lab .lab-path-spark{font-size:.82rem;line-height:1.85;color:#b9b3a6;margin:4px 0}',
-      '#dh-spark-lab .lab-gap{border-color:rgba(240,192,64,.3)}',
-      '#dh-spark-lab .lab-disclaimer{font-size:.76rem;line-height:1.85;color:#8f8878;margin:8px 0 0}'
+      '#dh-spark-lab .lab-path-spark{font-size:.82rem;line-height:1.85;color:#b9b3a6;margin:4px 0}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -234,27 +232,6 @@
     }
   }
 
-  /**
-   * What the learner's saved journey already contains, for one honest sentence.
-   *
-   * Read-only on purpose: this never writes `likedCodes`, never saves a session
-   * and never touches quota. The journey state lives in `darkhorse_session_v2`,
-   * which this lab does not own, so a missing or broken record simply means
-   * "unknown" and the sentence is left out rather than guessed.
-   */
-  function readJourneyLikedCodes() {
-    try {
-      var raw = localStorage.getItem('darkhorse_session_v2');
-      if (!raw) return null;
-      var saved = JSON.parse(raw);
-      var arr = saved && saved.likedCodes;
-      if (!Array.isArray(arr)) return null;
-      return arr.filter(function (c) { return typeof c === 'string'; });
-    } catch (_) {
-      return null;
-    }
-  }
-
   function renderResult(state) {
     var index = buildPathIndex();
     // Revalidate before rendering as well: incomplete chains never reach results.
@@ -294,35 +271,6 @@
       });
       html += '</div>';
 
-      // One small, honest sentence: which neighborhood came up in these few cards
-      // but is not in the saved journey yet. Scoped to the sample, never a claim
-      // about the person.
-      var journeyCodes = readJourneyLikedCodes();
-      if (journeyCodes) {
-        var journeyRealms = {};
-        journeyCodes.forEach(function (code) {
-          completeHits(code, index).forEach(function (h) { journeyRealms[h.realmId] = true; });
-        });
-        var unseen = {};
-        selectedItems.forEach(function (item) {
-          var hit = completeHits(item.code, index)[0];
-          if (hit && !journeyRealms[hit.realmId] && realmTitle(hit.realmId)) {
-            unseen[hit.realmId] = hit;
-          }
-        });
-        var unseenIds = Object.keys(unseen);
-        if (unseenIds.length) {
-          html += '<div class="lab-result lab-gap"><h3>در سفرت نیامده</h3><ul>';
-          unseenIds.forEach(function (id) {
-            var m = unseen[id] || {};
-            html += '<li>' + (m.realmIcon || '') + ' ' +
-              escapeHtml(m.realmName || realmTitle(id)) + '</li>';
-          });
-          html += '</ul><p class="lab-disclaimer">این فقط دربارهٔ همین ' +
-            selectedCodes.length + ' کارت است، نه دربارهٔ تو. اگر خواستی، ' +
-            'خودت در سفر همان محله را باز کن.</p></div>';
-        }
-      }
     }
 
     html += '<button type="button" class="lab-ghost" id="dh-lab-again">یک دور دیگر جرقه‌یابی ↻</button>';

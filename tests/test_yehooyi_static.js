@@ -147,23 +147,11 @@ async function run() {
   // A spark whose chain cannot be completed must not appear at all.
   assert.ok(!/lab-chain-value"><\/span>/.test(result), 'no empty chain step may render');
   assert.equal(x.requests.length, 1);
-  // The gap sentence must only name a realm the shipped journey has not picked.
-  const seeded = new Set(['MED-001']);
-  const idxAll = x.ctx.DHSparkGame.buildPathIndex();
-  const seededRealms = new Set();
-  seeded.forEach(code => (idxAll[code.slice(0, code.indexOf('-') + 1)] || [])
-    .forEach(h => seededRealms.add(h.realmId)));
-  const gapBlock = result.match(/<h3>در سفرت نیامده<\/h3><ul>([\s\S]*?)<\/ul>/);
-  if (gapBlock) {
-    for (const [id, title] of Object.entries(expected)) {
-      const listed = gapBlock[1].includes('محلهٔ ' + title);
-      assert.equal(listed, !seededRealms.has(id),
-        'gap list must match the seeded journey exactly, for ' + id);
-    }
-    assert.match(result, /این فقط دربارهٔ همین 6 کارت است/,
-      'the gap must be scoped to this small sample');
-  }
-  // The realm-gap sentence reads the journey; it must never write to it.
+  // The "not in your journey" box was removed by order. The result must not
+  // render it, and the lab must not touch the saved journey while showing it.
+  assert.ok(!result.includes('در سفرت نیامده'), 'the journey-gap box must not render');
+  assert.ok(!result.includes('lab-gap'), 'no gap block, not even an empty one');
+  // Showing the result must not write to the saved journey (it is not read either).
   assert.equal(x.storage.get('darkhorse_session_v2'), JSON.stringify({ sessionId: 'j-1', likedCodes: ['MED-001'] }),
     'the journey record must round-trip byte-identical');
   for (const [key, value] of x.originalStorage) assert.equal(x.storage.get(key), value);
