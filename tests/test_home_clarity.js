@@ -105,7 +105,14 @@ assert(restart.nodes.app.innerHTML.includes('id="dh-fardiyat-ticker"'));
 assert(restart.nodes.app.innerHTML.includes('سفر اکتشافی'));
 assert(restart.nodes.app.innerHTML.includes('انتخاب رشته با منطق سنجش'));
 assert(restart.nodes.app.innerHTML.includes('dh-mk2-hero'));
-assert(restart.nodes.app.innerHTML.includes('dh-daily-wisdom'));
+/* پیام روزانه moved behind its own door inside گوشهٔ شهر: it must not stand
+   in the flow, and must still exist as a card the door can open. */
+assert(!restart.nodes.app.innerHTML.includes('dh-daily-wisdom'));
+assert(restart.nodes.app.innerHTML.includes('dh-daily-door'));
+assert(restart.context.DHShell);
+const shellNow = require('fs').readFileSync('docs/shell.js', 'utf8');
+assert(shellNow.includes('function openDailySheet'));
+assert(shellNow.includes('id="dh-daily-text"'));
 /* The gray module list became «گوشهٔ شهر»: six colour doors in one bright box.
    The modules must all still be reachable, and none of them may be missing. */
 assert(restart.nodes.app.innerHTML.includes('dh-corner'));

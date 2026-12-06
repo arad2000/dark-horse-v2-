@@ -89,9 +89,19 @@ assert.ok(!/class="dh-mk2-row/.test(markup), 'no full-width gray row on home any
 assert.ok(!/class="dh-mk2-duo"/.test(markup), 'no two-up gray tile grid on home any more');
 assert.equal((markup.match(/dh-corner-grid/g) || []).length, 1,
   'one corner grid, not a second list beside it');
-/* The daily message card itself is still on the page, not only its door. */
-assert.ok(markup.includes('id="dh-daily-wisdom"'), 'پیام روزانه keeps its own card');
-assert.ok(markup.includes('id="dh-daily-door"'), 'پیام روزانه also has a door in the corner');
+/* پیام روزانه no longer stands between the journey and the corner: its card
+   opens from its own door and from nowhere else. The card itself — text and
+   all three buttons — must survive inside that sheet, untouched. */
+assert.ok(!markup.includes('id="dh-daily-wisdom"'),
+  'the daily card must not sit in the home flow any more');
+assert.ok(markup.includes('id="dh-daily-door"'), 'پیام روزانه has its door in the corner');
+const sheetSrc = shellSrc.slice(shellSrc.indexOf('function openDailySheet'),
+  shellSrc.indexOf('function closeDailySheet'));
+for (const keep of ['id="dh-daily-wisdom"', 'id="dh-daily-text"', 'id="dh-daily-by"',
+  'id="dh-next-quote"', 'id="dh-like-quote"', 'id="dh-copy-quote"',
+  'پیام بعدی', '♡ پسندیدم', 'اشتراک']) {
+  assert.ok(sheetSrc.includes(keep), 'the sheet keeps the daily card part: ' + keep);
+}
 
 /* 6) the official Sanjesh link survives, below everything ------------------- */
 assert.ok(sanjeshLinkPos > cornerPos, 'the official link sits after the corner');

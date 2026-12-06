@@ -3730,3 +3730,31 @@ html, body {
 .dh-corner-parents { --door-a: rgba(96, 204, 196, 0.28);  --door-b: rgba(16, 72, 78, 0.55);  border-color: rgba(132, 226, 218, 0.30) !important; }
 .dh-corner-guide   { --door-a: rgba(120, 152, 240, 0.28); --door-b: rgba(28, 40, 96, 0.55);  border-color: rgba(158, 184, 250, 0.30) !important; }
 .dh-corner-daily   { --door-a: rgba(240, 120, 148, 0.26); --door-b: rgba(96, 26, 52, 0.55);  border-color: rgba(248, 158, 180, 0.28) !important; }
+
+/* پیام روزانه — opened only from its door in گوشهٔ شهر. */
+.dh-daily-sheet {
+  position: fixed; inset: 0; z-index: 9000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px 14px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: rgba(8, 9, 14, 0.78);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  overflow-y: auto;
+}
+.dh-daily-sheet-in {
+  width: 100%; max-width: 440px; margin: auto;
+  border-radius: 20px; border: 1px solid rgba(240, 192, 64, 0.22);
+  background: linear-gradient(165deg, #1b1f2d, #12141d);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+  padding: 14px 14px 16px;
+}
+.dh-daily-sheet-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin: 0 2px 10px;
+}
+.dh-daily-sheet-title { font-size: 0.95rem; font-weight: 800; color: #fbf3df; }
+.dh-daily-sheet-close {
+  min-height: 36px; padding: 6px 14px;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #171a25; color: #c8c3b7; font: inherit; cursor: pointer;
+}
+.dh-daily-sheet .dh-mk2-quote { margin: 0; }
