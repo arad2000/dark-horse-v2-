@@ -660,6 +660,20 @@
     function feat(file) {
       return '<span class="dh-mk2-feat"><img src="' + base + file + '" alt="" loading="lazy" decoding="async"></span>';
     }
+    /**
+     * One door of «گوشهٔ شهر». Every door keeps its own image and its own
+     * colour: this is the one place on the page allowed to be bright, because
+     * nothing here is a decision and nothing here competes with the journey.
+     */
+    function cornerDoor(id, tone, image, icon, title, sub, pill) {
+      return '<button type="button" class="dh-corner-door dh-corner-' + tone + '" id="' + id + '">' +
+        (image ? feat(image) : ico(icon)) +
+        '<span class="dh-corner-door-t">' +
+          '<strong>' + title + '</strong>' +
+          '<span class="dh-corner-door-sub">' + sub + '</span>' +
+          (pill ? '<span class="dh-corner-door-pill">' + pill + '</span>' : '') +
+        '</span></button>';
+    }
 
     /* Live deep-module preview metadata */
     var sparkPeek = { likedCount: 0, played: false };
@@ -704,7 +718,12 @@
           '</div>' +
           '<div class="dh-regal-en">DARK HORSE</div>' +
           '<div class="dh-regal-fa-row"><i></i><h1 class="dh-regal-fa">اسب سیاه</h1><i></i></div>' +
-          '<p class="dh-regal-tagline">هدایت تحصیلی و انتخاب رشته بر اساس <strong class="dh-fardiyat">فردیت</strong></p>' +
+          // The approved sentence sits in one persistent wrapper so it can be
+          // read without JavaScript and never changes wording between renders.
+          // Readability: the sentence is the header's second line, so it is
+          // also announced as one string, exactly as approved.
+          '<p class="dh-regal-tagline" id="dh-regal-brand">' +
+            'هدایت تحصیلی و انتخاب رشته بر اساس <strong class="dh-fardiyat">فردیت</strong></p>' +
         '</header>' +
 
         '<div class="dh-fardiyat-ticker" id="dh-fardiyat-ticker" aria-live="polite">' +
@@ -762,35 +781,20 @@
             '</div>' +
           '</div></section>' +
 
-        /* ۵. بخش‌های اصیل و عمیق اپ به فرم مدرن و تعاملی */
-        '<section class="dh-mk2-more">' +
-          '<div class="dh-mk2-sep"><i></i><span>کاوش عمیق‌تر در فردیت</span><i></i></div>' +
-          '<button type="button" class="dh-mk2-row dh-mk2-row-hot" id="dh-open-spark">' +
-            feat('spark-feature.jpg') +
-            '<div class="dh-mk2-row-t">' +
-              '<strong>یهویی <span class="dh-bento-pill">' + sparkBadgeText + '</span></strong>' +
-              '<span>آزمایشگاه زندهٔ کشف خرده‌انگیزه‌هایی که واقعاً به جانت انرژی می‌دهند</span>' +
-            '</div>' +
-            '<span class="dh-mk2-chev"><img src="' + base + 'ico-chevron.svg" alt="" width="18" height="18" decoding="async"></span></button>' +
-          '<div class="dh-mk2-duo">' +
-            '<button type="button" class="dh-mk2-tile" id="dh-open-stories">' +
-              feat('stories-feature.jpg') +
-              '<span class="dh-tile-live-pill">' + storyBadgeText + '</span>' +
-              '<strong>داستان‌ها</strong><span>سرگذشت واقعی مسیرهای غیرخطی و اصیل</span></button>' +
-            '<button type="button" class="dh-mk2-tile" id="dh-open-poems">' +
-              feat('wisdom-feature.jpg') +
-              '<span class="dh-tile-live-pill">' + poemBadgeText + '</span>' +
-              '<strong>سخن بزرگان</strong><span>تأمل موضوعی در حکمت شاعران بزرگ</span></button></div>' +
-          '<div class="dh-mk2-duo">' +
-            '<button type="button" class="dh-mk2-tile" id="dh-open-parents">' +
-              feat('parents-feature.jpg') +
-              '<span class="dh-tile-live-pill">' + parentBadgeText + '</span>' +
-              '<strong>والدین</strong><span>همراهی هوشمندانه به‌جای فشار مقایسه</span></button>' +
-            '<button type="button" class="dh-mk2-tile" id="dh-open-guide">' +
-              ico('ico-compass.svg') +
-              '<span class="dh-tile-live-pill">سه لایه شناخت</span>' +
-              '<strong>راهنمای سامانه</strong><span>فلسفهٔ انگیزه، راهبرد شخصی و ارزش بنیادین</span></button></div>' +
-        '</section>' +
+        /* ۵. گوشهٔ شهر — شش در، هر کدام عکس و رنگ خودش، در یک جعبهٔ روشن */
+        '<section class="dh-mk2-more dh-corner" aria-labelledby="dh-corner-title">' +
+          '<div class="dh-corner-head">' +
+            '<h2 class="dh-corner-title" id="dh-corner-title">گوشهٔ شهر</h2>' +
+            '<p class="dh-corner-sub">شش درِ دیگر؛ هر وقت خواستی بازشان کن</p>' +
+          '</div>' +
+          '<div class="dh-corner-grid">' +
+          cornerDoor('dh-open-spark', 'spark', 'spark-feature.jpg', '', 'یهویی', 'کشف خرده‌انگیزه‌ها', sparkBadgeText) +
+          cornerDoor('dh-open-stories', 'stories', 'stories-feature.jpg', '', 'داستان‌ها', 'مسیرهای غیرخطی واقعی', storyBadgeText) +
+          cornerDoor('dh-open-poems', 'wisdom', 'wisdom-feature.jpg', '', 'سخن بزرگان', 'حکمت شاعران بزرگ', poemBadgeText) +
+          cornerDoor('dh-open-parents', 'parents', 'parents-feature.jpg', '', 'والدین', 'همراهی به‌جای فشار', parentBadgeText) +
+          cornerDoor('dh-open-guide', 'guide', '', 'ico-compass.svg', 'راهنما', 'سه لایهٔ شناخت', '') +
+          cornerDoor('dh-daily-door', 'daily', 'wisdom-feature.jpg', '', 'پیام روزانه', 'یک جمله برای امروز', '') +
+        '</div></section>' +
 
         '<section class="dh-sanjesh-box dh-sanjesh-line" id="dh-sanjesh-box">' +
           '<a class="dh-sanjesh-link" href="https://www.sanjesh.org" target="_blank" rel="noopener noreferrer">اطلاعیه‌های رسمی سازمان سنجش ↗</a>' +
@@ -932,6 +936,16 @@
       else dhToast('در حال بارگذاری بخش والدین…');
       try { setTimeout(shellScrollTop, 50); setTimeout(shellScrollTop, 200); } catch (eS2) {}
     });
+    on('dh-daily-door', function () {
+      // The daily message is already on this page. Its door only walks the
+      // learner to the card they can already see — nothing is opened twice.
+      var el = $('dh-daily-wisdom');
+      if (!el) return;
+      el.setAttribute('tabindex', '-1');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try { el.focus({ preventScroll: true }); } catch (_) {}
+    });
+
     on('dh-open-guide', function () {
       dhHaptic('light');
       try { shellScrollTop(); } catch (eS) {}

@@ -106,8 +106,13 @@ assert(restart.nodes.app.innerHTML.includes('سفر اکتشافی'));
 assert(restart.nodes.app.innerHTML.includes('انتخاب رشته با منطق سنجش'));
 assert(restart.nodes.app.innerHTML.includes('dh-mk2-hero'));
 assert(restart.nodes.app.innerHTML.includes('dh-daily-wisdom'));
-assert(restart.nodes.app.innerHTML.includes('dh-mk2-row-hot'));
-assert(restart.nodes.app.innerHTML.includes('dh-mk2-tile'));
+/* The gray module list became «گوشهٔ شهر»: six colour doors in one bright box.
+   The modules must all still be reachable, and none of them may be missing. */
+assert(restart.nodes.app.innerHTML.includes('dh-corner'));
+for (const door of ['dh-open-spark', 'dh-open-stories', 'dh-open-poems',
+  'dh-open-parents', 'dh-open-guide', 'dh-daily-door']) {
+  assert(restart.nodes.app.innerHTML.includes(door), 'گوشهٔ شهر keeps its door: ' + door);
+}
 
 // The live ticker is present and its existing four-second rotation still advances.
 const rotating=harness();

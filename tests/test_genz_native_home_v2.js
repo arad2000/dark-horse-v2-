@@ -307,10 +307,16 @@ const regalPos = homeMarkup.indexOf('class="dh-regal-brand"');
 const heroPos = homeMarkup.indexOf('class="dh-mk2-hero"');
 const sanjeshPos = homeMarkup.indexOf('class="dh-home-sanjesh-entry"');
 const dailyPos = homeMarkup.indexOf('id="dh-daily-wisdom"');
-const morePos = homeMarkup.indexOf('class="dh-mk2-more"');
+const morePos = homeMarkup.indexOf('class="dh-mk2-more');
 assert.ok(regalPos >= 0 && heroPos > regalPos, 'Hero sits directly under Regal Brand Crest');
 assert.ok(sanjeshPos > heroPos && sanjeshPos < dailyPos, 'Sanjesh MUST sit immediately below Hero (سفر اکتشافی)');
-assert.ok(dailyPos > sanjeshPos && dailyPos < morePos, 'Daily Wisdom (پیام روزانه) sits in modern global bridge slot between primary actions & deep exploration');
+/* First screen: two choices only — the journey (gold) and Sanjesh (neutral).
+   Everything else is gathered into one bright box, «گوشهٔ شهر», below them.
+   The daily message keeps its own card AND gains a door inside that box. */
+const cornerPos = homeMarkup.indexOf('dh-corner');
+assert.ok(cornerPos > dailyPos, 'گوشهٔ شهر sits below the two first-screen choices');
+assert.ok(dailyPos > sanjeshPos, 'Sanjesh stays directly under the journey card');
+assert.ok(homeMarkup.includes('id="dh-daily-door"'), 'پیام روزانه also has a door in گوشهٔ شهر');
 
 /* Verify Daily Wisdom interactivity (Next, Bookmark, Share) */
 idMap.get('dh-next-quote').onclick();
