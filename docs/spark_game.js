@@ -63,6 +63,14 @@
       '#dh-spark-lab .lab-chain-label{display:inline-block;min-width:62px;font-size:.72rem;color:#8f8878}',
       '#dh-spark-lab .lab-chain-value{font-size:.87rem;color:#e8e3d6}',
       '#dh-spark-lab .lab-chain-spark .lab-chain-value{color:#f5d472;font-weight:600}',
+      '#dh-spark-lab .lab-map-caption{font-size:.78rem;color:#9d988c;text-align:center;margin:0 0 8px}',
+      '#dh-spark-lab .lab-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0 0 14px}',
+      '#dh-spark-lab .lab-map-tile{background:#1a1d29;border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:9px 8px;text-align:center;opacity:.45}',
+      '#dh-spark-lab .lab-map-tile.is-on{background:linear-gradient(160deg,rgba(240,192,64,.14),rgba(240,192,64,.04));border-color:rgba(240,192,64,.55);opacity:1}',
+      '#dh-spark-lab .lab-map-name{display:block;font-size:.8rem;font-weight:700;color:#c9c3b5}',
+      '#dh-spark-lab .lab-map-tile.is-on .lab-map-name{color:#f5d472}',
+      '#dh-spark-lab .lab-map-subs{display:block;margin-top:5px}',
+      '#dh-spark-lab .lab-map-chip{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.66rem;line-height:1.9;color:#b9b3a6}',
       '#dh-spark-lab .lab-path-spark{font-size:.82rem;line-height:1.85;color:#b9b3a6;margin:4px 0}'
     ].join('');
     document.head.appendChild(s);
@@ -112,6 +120,10 @@
     return Object.prototype.hasOwnProperty.call(REALM_TITLES, realmId)
       ? 'محلهٔ ' + REALM_TITLES[realmId] : '';
   }
+
+  // The city has six neighborhoods. The order is fixed here so the map never
+  // rearranges itself between two rounds and never reads as a ranking.
+  var REALM_ORDER = ['healer', 'builder', 'explorer', 'thinker', 'artist', 'speaker'];
 
   function displayTitle(item) {
     return (item && (String(item.name || '').trim() || String(item.motto || '').trim())) || '';
@@ -232,6 +244,43 @@
     }
   }
 
+  /**
+   * The six neighborhoods of the city, drawn small above the routes.
+   *
+   * It shows only what this round touched. There is no counter, no percentage
+   * and no "what is left" — a map that scores the learner is a rank in
+   * disguise, and ranks are not allowed here. Neighborhoods this round did
+   * not reach stay quiet: dim, named, with nothing said about them.
+   */
+  function renderNeighborhoodMap(selectedItems, index) {
+    var touched = {}; // realmId -> passage names, in the order they were met
+    selectedItems.forEach(function (item) {
+      var hit = completeHits(item.code, index)[0];
+      if (!hit || !hit.realmId || !realmTitle(hit.realmId)) return;
+      if (!touched[hit.realmId]) touched[hit.realmId] = [];
+      var sub = String(hit.subName || '').trim();
+      if (sub && touched[hit.realmId].indexOf(sub) < 0) touched[hit.realmId].push(sub);
+    });
+    if (!Object.keys(touched).length) return '';
+    var html = '<p class="lab-map-caption">محله‌هایی که در این دور لمس کردی</p>' +
+      '<div class="lab-map" role="list">';
+    REALM_ORDER.forEach(function (id) {
+      if (!Object.prototype.hasOwnProperty.call(REALM_TITLES, id)) return;
+      var subs = touched[id];
+      html += '<div class="lab-map-tile' + (subs ? ' is-on' : '') + '" role="listitem">' +
+        '<span class="lab-map-name">' + escapeHtml(REALM_TITLES[id]) + '</span>';
+      if (subs && subs.length) {
+        // One clipped line per passage: the full name is in the route below,
+        // so nothing is lost and the tile stays a tile.
+        html += '<span class="lab-map-subs">' + subs.map(function (name) {
+          return '<span class="lab-map-chip">' + escapeHtml(name) + '</span>';
+        }).join('') + '</span>';
+      }
+      html += '</div>';
+    });
+    return html + '</div>';
+  }
+
   function renderResult(state) {
     var index = buildPathIndex();
     // Revalidate before rendering as well: incomplete chains never reach results.
@@ -248,6 +297,9 @@
     } else {
       html += '<p class="lab-note lab-owned">این ' + selectedCodes.length +
         ' جرقه را خودت انتخاب کردی؛ هیچ‌کدام تصادفی به تو نسبت داده نشد.</p>';
+
+      // The map first: where in the city these six sparks actually sit.
+      html += renderNeighborhoodMap(selectedItems, index);
 
       // One entry route per spark, in the order the journey itself is walked:
       // neighborhood → passage → narrow path → the spark. A learner has to know
