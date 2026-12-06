@@ -3662,9 +3662,9 @@ function displayResults(data, type) {
             </div>
           </div>
 
-          ${ri === 0 ? `<p class="dh-result-oneline">برای دیدن جزئیات، شانس قبولی و مسیر جایگزین، همین کارت را باز کن.</p>` : ''}
+          ${ri === 0 ? `<p class="dh-result-oneline">برای دیدن جزئیات، همین کارت را باز کن.</p>` : ''}
           <details class="dh-result-detail"${ri === 0 ? '' : ''}>
-          <summary class="dh-result-open">${ri === 0 ? 'جزئیات، شانس قبولی و مسیر جایگزین' : 'دیدن جزئیات'}</summary>
+          <summary class="dh-result-open">دیدن جزئیات</summary>
 
           <div style="margin:12px 0;">
             <div class="dh-bar-row">
