@@ -49,8 +49,13 @@ assert.ok(!/تصادفی به تو نسبت داده نشد/.test(src) === false
 // about the person.
 assert.ok(!/سفرت این محله را ندیده/.test(src), 'the forbidden sentence is gone');
 assert.ok(!/شخصیت|شناخت خودت|کشف شخصیت/.test(src), 'no personality claims');
-assert.match(src, /این فقط دربارهٔ همین/, 'the gap is scoped to these few cards');
-assert.match(src, /readJourneyLikedCodes/, 'the journey is read, never written');
+// The "not in your journey" box is gone by order: it named the journey and
+// was not needed. The result must not grow it back, and it must not try to
+// read or write the journey at all.
+assert.ok(!/در سفرت نیامده/.test(src), 'the journey-gap box stays removed');
+assert.ok(!/readJourneyLikedCodes|darkhorse_session_v2/.test(src),
+  'the lab neither reads nor writes the saved journey');
+assert.ok(src.includes('lab-chain'), 'the entry route per spark stays');
 
 /* ---------------- 5. each spark carries its full entry chain ---------------- */
 
