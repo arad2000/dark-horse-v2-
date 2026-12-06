@@ -749,6 +749,15 @@
               '<p id="dh-home-restart-note">با شروع دوباره، انتخاب‌های ذخیره‌شدهٔ سفر در همین مرورگر و دستگاه پاک می‌شود.</p>' : '') +
           '</div></section>' +
 
+        /* ۲b. یک خط از پیام امروز، درست زیر دکمهٔ سفر.
+           کوتاه است چون فقط یک اشاره است: خودِ کارت، متن کامل و سه دکمه‌اش
+           از همین خط باز می‌شوند و هیچ‌جای دیگری روی صفحه نمی‌آیند. */
+        '<button type="button" class="dh-today-line" id="dh-today-line" aria-haspopup="dialog">' +
+          '<span class="dh-today-mark" aria-hidden="true">✦</span>' +
+          '<span class="dh-today-text" id="dh-today-text">' + escape(quote.t) + '</span>' +
+          '<span class="dh-today-more" aria-hidden="true">›</span>' +
+        '</button>' +
+
         /* ۳. بلافاصله زیر سفر اکتشافی: انتخاب رشته با منطق سنجش */
         '<section class="dh-home-sanjesh-entry" aria-labelledby="dh-home-sanjesh-title">' +
           '<div class="dh-home-entry-top">' +
@@ -766,7 +775,7 @@
         '<section class="dh-mk2-more dh-corner" aria-labelledby="dh-corner-title">' +
           '<div class="dh-corner-head">' +
             '<h2 class="dh-corner-title" id="dh-corner-title">گوشهٔ شهر</h2>' +
-            '<p class="dh-corner-sub">شش درِ دیگر؛ هر وقت خواستی بازشان کن</p>' +
+            '<p class="dh-corner-sub">پنج درِ دیگر؛ هر وقت خواستی بازشان کن</p>' +
           '</div>' +
           '<div class="dh-corner-grid">' +
           cornerDoor('dh-open-spark', 'spark', 'spark-feature.jpg', '', 'یهویی', 'کشف خرده‌انگیزه‌ها', sparkBadgeText) +
@@ -774,7 +783,6 @@
           cornerDoor('dh-open-poems', 'wisdom', 'wisdom-feature.jpg', '', 'سخن بزرگان', 'حکمت شاعران بزرگ', poemBadgeText) +
           cornerDoor('dh-open-parents', 'parents', 'parents-feature.jpg', '', 'والدین', 'همراهی به‌جای فشار', parentBadgeText) +
           cornerDoor('dh-open-guide', 'guide', '', 'ico-compass.svg', 'راهنما', 'سه لایهٔ شناخت', '') +
-          cornerDoor('dh-daily-door', 'daily', 'wisdom-feature.jpg', '', 'پیام روزانه', 'یک جمله برای امروز', '') +
         '</div></section>' +
 
         '<section class="dh-sanjesh-box dh-sanjesh-line" id="dh-sanjesh-box">' +
@@ -977,8 +985,9 @@
       else dhToast('در حال بارگذاری بخش والدین…');
       try { setTimeout(shellScrollTop, 50); setTimeout(shellScrollTop, 200); } catch (eS2) {}
     });
-    on('dh-daily-door', function () {
-      // The daily message lives behind this door and nowhere else.
+    on('dh-today-line', function () {
+      // One line under the journey button, and the card behind it. There is no
+      // second entrance: the corner has no daily door any more.
       dhHaptic('light');
       openDailySheet();
     });

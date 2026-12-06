@@ -60,11 +60,11 @@ assert.ok(cornerPos > sanjeshPos, 'گوشهٔ شهر sits below the two first-sc
 assert.ok(markup.includes('dh-corner-title') && markup.includes('گوشهٔ شهر'), 'the box is named');
 const cornerBlock = markup.slice(cornerPos, sanjeshLinkPos);
 const doors = [...cornerBlock.matchAll(/class="dh-corner-door dh-corner-([a-z]+)"/g)].map(m => m[1]);
-assert.deepEqual(doors, ['spark', 'stories', 'wisdom', 'parents', 'guide', 'daily'],
-  'exactly six doors, one per module, none dropped');
+assert.deepEqual(doors, ['spark', 'stories', 'wisdom', 'parents', 'guide'],
+  'exactly five doors, one per module, none dropped');
 
 /* 4) every door keeps its own image and its own colour ---------------------- */
-const doorIds = ['dh-open-spark', 'dh-open-stories', 'dh-open-poems', 'dh-open-parents', 'dh-open-guide', 'dh-daily-door'];
+const doorIds = ['dh-open-spark', 'dh-open-stories', 'dh-open-poems', 'dh-open-parents', 'dh-open-guide'];
 for (const id of doorIds) {
   assert.ok(cornerBlock.includes('id="' + id + '"'), 'door exists: ' + id);
   assert.equal(typeof nodes[id].onclick, 'function', 'door is wired: ' + id);
@@ -75,10 +75,8 @@ for (const tone of doors) {
 }
 /* Five doors carry a photograph; the guide door carries the compass icon. */
 const images = [...cornerBlock.matchAll(/<span class="dh-mk2-feat"><img src="([^"]+)"/g)].map(m => m[1]);
-assert.equal(images.length, 5, 'five photographic doors');
-/* The daily door may borrow the wisdom picture (both are "a sentence for
-   today"); the four module doors must not double up. */
-assert.equal(new Set(images.slice(0, 4)).size, 4, 'the four module doors keep four different pictures');
+assert.equal(images.length, 4, 'four photographic doors (راهنما carries the compass)');
+assert.equal(new Set(images).size, 4, 'the four module doors keep four different pictures');
 for (const file of ['spark-feature.jpg', 'stories-feature.jpg', 'wisdom-feature.jpg', 'parents-feature.jpg']) {
   assert.ok(images.some(src => src.includes(file)), 'door keeps its picture: ' + file);
 }
@@ -89,12 +87,18 @@ assert.ok(!/class="dh-mk2-row/.test(markup), 'no full-width gray row on home any
 assert.ok(!/class="dh-mk2-duo"/.test(markup), 'no two-up gray tile grid on home any more');
 assert.equal((markup.match(/dh-corner-grid/g) || []).length, 1,
   'one corner grid, not a second list beside it');
-/* پیام روزانه no longer stands between the journey and the corner: its card
-   opens from its own door and from nowhere else. The card itself — text and
-   all three buttons — must survive inside that sheet, untouched. */
+/* پیام روزانه is a single line under the journey button now. There is exactly
+   one entrance to it: tapping that line. It must not come back as a full card
+   in the middle of the page, and it must not appear a second time as a door. */
 assert.ok(!markup.includes('id="dh-daily-wisdom"'),
-  'the daily card must not sit in the home flow any more');
-assert.ok(markup.includes('id="dh-daily-door"'), 'پیام روزانه has its door in the corner');
+  'the daily card must not sit in the home flow');
+assert.ok(!markup.includes('dh-daily-door'),
+  'the daily door is gone: one entrance only, never two');
+assert.ok(markup.includes('id="dh-today-line"'), 'the today line is under the journey button');
+const linePos = markup.indexOf('id="dh-today-line"');
+const ctaPos = markup.indexOf('id="dh-start-journey"');
+assert.ok(linePos > ctaPos, 'the line sits after the journey button');
+assert.equal((markup.match(/id="dh-today-line"/g) || []).length, 1, 'one line, not a list');
 const sheetSrc = shellSrc.slice(shellSrc.indexOf('function openDailySheet'),
   shellSrc.indexOf('function closeDailySheet'));
 for (const keep of ['id="dh-daily-wisdom"', 'id="dh-daily-text"', 'id="dh-daily-by"',
@@ -109,4 +113,5 @@ assert.ok(index.includes('https://www.sanjesh.org') || markup.includes('sanjesh.
   'the official Sanjesh link is kept');
 
 console.log('PASS home corners: two first-screen choices, Sanjesh neutral below the journey, '
-  + 'گوشهٔ شهر with six doors, each with its own picture and colour, nothing removed');
+  + 'one line of today\'s message under the journey, گوشهٔ شهر with five doors,'
+  + ' each with its own picture and colour, nothing removed');

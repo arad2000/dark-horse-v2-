@@ -3758,3 +3758,20 @@ html, body {
   background: #171a25; color: #c8c3b7; font: inherit; cursor: pointer;
 }
 .dh-daily-sheet .dh-mk2-quote { margin: 0; }
+
+/* یک خط از پیام امروز، زیر دکمهٔ سفر. یک اشاره، نه یک کارت. */
+.dh-today-line {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  margin: 10px 0 0; padding: 9px 12px;
+  border-radius: 12px; border: 1px solid rgba(240, 192, 64, 0.18);
+  background: rgba(240, 192, 64, 0.05);
+  color: inherit; font: inherit; text-align: right; cursor: pointer;
+}
+.dh-today-line:active { background: rgba(240, 192, 64, 0.1); }
+.dh-today-mark { color: #f0c040; font-size: 0.8rem; flex-shrink: 0; }
+.dh-today-text {
+  flex: 1; min-width: 0;
+  font-size: 0.8rem; line-height: 1.8; color: #c9c2b2;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dh-today-more { color: #8f8878; font-size: 0.9rem; flex-shrink: 0; }

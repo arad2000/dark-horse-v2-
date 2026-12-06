@@ -108,7 +108,7 @@ assert(restart.nodes.app.innerHTML.includes('dh-mk2-hero'));
 /* پیام روزانه moved behind its own door inside گوشهٔ شهر: it must not stand
    in the flow, and must still exist as a card the door can open. */
 assert(!restart.nodes.app.innerHTML.includes('dh-daily-wisdom'));
-assert(restart.nodes.app.innerHTML.includes('dh-daily-door'));
+assert(restart.nodes.app.innerHTML.includes('dh-today-line'));
 assert(restart.context.DHShell);
 const shellNow = require('fs').readFileSync('docs/shell.js', 'utf8');
 assert(shellNow.includes('function openDailySheet'));
@@ -117,7 +117,7 @@ assert(shellNow.includes('id="dh-daily-text"'));
    The modules must all still be reachable, and none of them may be missing. */
 assert(restart.nodes.app.innerHTML.includes('dh-corner'));
 for (const door of ['dh-open-spark', 'dh-open-stories', 'dh-open-poems',
-  'dh-open-parents', 'dh-open-guide', 'dh-daily-door']) {
+  'dh-open-parents', 'dh-open-guide']) {
   assert(restart.nodes.app.innerHTML.includes(door), 'گوشهٔ شهر keeps its door: ' + door);
 }
 

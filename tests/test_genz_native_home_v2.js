@@ -317,11 +317,15 @@ assert.equal(dailyPos, -1, 'پیام روزانه no longer stands in the home f
 const cornerPos = homeMarkup.indexOf('dh-corner');
 assert.ok(cornerPos > dailyPos, 'گوشهٔ شهر sits below the two first-screen choices');
 assert.ok(cornerPos > sanjeshPos, 'Sanjesh stays directly under the journey card, before the corner');
-assert.ok(homeMarkup.includes('id="dh-daily-door"'), 'پیام روزانه also has a door in گوشهٔ شهر');
+assert.ok(homeMarkup.includes('id="dh-today-line"'), 'پیام روزانه is one line under the journey button');
+assert.ok(!homeMarkup.includes('dh-daily-door'), 'there is no second entrance to پیام روزانه');
 
 /* Verify Daily Wisdom interactivity — now only through its door in گوشهٔ شهر */
 assert.equal(idMap.has('dh-next-quote'), false, 'the daily card is not standing on Home');
-idMap.get('dh-daily-door').onclick();
+const todayLineMarkup = appRoot.innerHTML.slice(appRoot.innerHTML.indexOf('id="dh-today-line"'));
+assert.ok(todayLineMarkup.length > 40 && /dh-today-text\">[^<]{5,}/.test(todayLineMarkup),
+  'one line of the quote is visible under the journey button');
+idMap.get('dh-today-line').onclick();
 const sheetEl = idMap.get('dh-daily-sheet');
 assert.ok(sheetEl, 'the door opens the daily sheet');
 assert.ok(sheetEl.innerHTML.includes('id="dh-daily-text"'), 'the sheet carries the quote text');
