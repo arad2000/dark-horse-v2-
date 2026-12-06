@@ -147,6 +147,30 @@ async function run() {
   // A spark whose chain cannot be completed must not appear at all.
   assert.ok(!/lab-chain-value"><\/span>/.test(result), 'no empty chain step may render');
   assert.equal(x.requests.length, 1);
+  // The neighborhood map sits above the routes: all six are named, only the
+  // touched ones light up, and no counter/percentage appears anywhere in it.
+  const mapHtml = result.slice(result.indexOf('class="lab-map"'), result.indexOf('از کجا وارد شوی'));
+  assert.ok(mapHtml.length > 0, 'the map must render above the routes');
+  for (const title of Object.values(expected)) {
+    assert.ok(mapHtml.includes('<span class="lab-map-name">' + title + '</span>'),
+      'every neighborhood is named exactly once: ' + title);
+  }
+  const tiles = [...mapHtml.matchAll(/<div class="lab-map-tile( is-on)?" role="listitem">/g)].map(m => !!m[1]);
+  assert.equal(tiles.length, 6, 'six tiles, one per neighborhood');
+  const litRealms = new Set();
+  for (const m of x.ctx.fixture) {
+    for (const hit of (idx[m.code.slice(0, m.code.indexOf('-') + 1)] || [])) litRealms.add(hit.realmId);
+  }
+  const order = ['healer', 'builder', 'explorer', 'thinker', 'artist', 'speaker'];
+  order.forEach((id, i) => assert.equal(tiles[i], litRealms.has(id),
+    'tile lighting must follow the round exactly for ' + id));
+  // The city's own names may contain numbers ("۳۰ ثانیه"); the map's chrome may
+  // not count the learner. No percent, no score, no rank, no "what is left".
+  assert.ok(!/[%٪]|درصد|امتیاز|رتبه|باقی/.test(mapHtml),
+    'the map must not score, rank or count what is left');
+  assert.ok(result.includes('<p class="lab-map-caption">محله‌هایی که در این دور لمس کردی</p>'),
+    'the caption describes this round only, never the person');
+
   // The "not in your journey" box was removed by order. The result must not
   // render it, and the lab must not touch the saved journey while showing it.
   assert.ok(!result.includes('در سفرت نیامده'), 'the journey-gap box must not render');

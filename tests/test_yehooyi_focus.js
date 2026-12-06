@@ -57,6 +57,16 @@ assert.ok(!/readJourneyLikedCodes|darkhorse_session_v2/.test(src),
   'the lab neither reads nor writes the saved journey');
 assert.ok(src.includes('lab-chain'), 'the entry route per spark stays');
 
+// The neighborhood map is orientation, not progress. It must never grow a
+// counter, a percentage or a completion nudge.
+assert.ok(src.includes('renderNeighborhoodMap'), 'the map renders above the routes');
+const mapSrc = src.slice(src.indexOf('function renderNeighborhoodMap'),
+  src.indexOf('function renderResult'));
+assert.ok(mapSrc.length > 0, 'the map has its own function');
+assert.ok(!/[%٪]|درصد|امتیاز|رتبه|باقی|مانده/.test(mapSrc),
+  'the map carries no percent, score, rank or leftover count');
+assert.ok(!/<svg|<canvas/.test(mapSrc), 'the map stays plain DOM: no canvas to fail on old phones');
+
 /* ---------------- 5. each spark carries its full entry chain ---------------- */
 
 assert.match(src, /lab-chain/, 'each chosen spark renders a chain block');
