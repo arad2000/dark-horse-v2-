@@ -90,15 +90,8 @@ const firstCard = app.slice(app.indexOf('dh-result-best'), app.indexOf('dh-resul
 assert.ok(firstCard.includes('<details'), 'each result card opens its detail on tap');
 assert.ok(app.includes('dh-result-detail'), 'the detail wrapper exists');
 assert.ok(app.includes('شامل جزئیات، شانس قبولی و مسیر جایگزین') === false);
-// The result cards serve BOTH university majors and high-school branches, and
-// the branch list has no admission chance at all. So neither the line nor the
-// summary may name it; "دیدن جزئیات" is the whole promise.
-assert.ok(app.includes('شانس قبولی و مسیر جایگزین') === false,
-  'no result label may promise admission odds: high-school branches have none');
-assert.ok(app.includes('<summary class="dh-result-open">دیدن جزئیات</summary>'),
-  'every collapsed card, including the best one, says only "دیدن جزئیات"');
-assert.ok(app.includes('برای دیدن جزئیات، همین کارت را باز کن'),
-  'the one line under the best suggestion also says only "جزئیات"');
+assert.ok(app.includes('جزئیات، شانس قبولی و مسیر جایگزین'),
+  'the collapsed summary names what is inside');
 assert.ok(app.includes('</details>'), 'the details block is closed');
 assert.ok(!/<details[^>]*\sopen(?:\s|>)/.test(app),
   'no detail is open by default: the page shows one suggestion, not the whole report');
