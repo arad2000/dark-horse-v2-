@@ -58,10 +58,13 @@ assert.ok(!/f0c040|d4af37|240,\s*192/.test(sanjeshBlock), 'the Sanjesh block car
 /* 3) the rest is one box, named گوشهٔ شهر -------------------------------- */
 assert.ok(cornerPos > sanjeshPos, 'گوشهٔ شهر sits below the two first-screen choices');
 assert.ok(markup.includes('dh-corner-title') && markup.includes('گوشهٔ شهر'), 'the box is named');
+assert.ok(!markup.includes('dh-corner-sub'), 'the sentence under گوشهٔ شهر is removed');
 const cornerBlock = markup.slice(cornerPos, sanjeshLinkPos);
 const doors = [...cornerBlock.matchAll(/class="dh-corner-door dh-corner-([a-z]+)"/g)].map(m => m[1]);
 assert.deepEqual(doors, ['spark', 'stories', 'wisdom', 'parents', 'guide'],
-  'exactly five doors, one per module, none dropped');
+  'exactly five module doors, none dropped');
+assert.ok(/class="dh-sanjesh-box dh-sanjesh-line dh-corner-link"/.test(cornerBlock),
+  'the official Sanjesh link is the sixth tile inside the corner');
 
 /* 4) every door keeps its own image and its own colour ---------------------- */
 const doorIds = ['dh-open-spark', 'dh-open-stories', 'dh-open-poems', 'dh-open-parents', 'dh-open-guide'];
@@ -87,31 +90,31 @@ assert.ok(!/class="dh-mk2-row/.test(markup), 'no full-width gray row on home any
 assert.ok(!/class="dh-mk2-duo"/.test(markup), 'no two-up gray tile grid on home any more');
 assert.equal((markup.match(/dh-corner-grid/g) || []).length, 1,
   'one corner grid, not a second list beside it');
-/* پیام روزانه is a single line under the journey button now. There is exactly
-   one entrance to it: tapping that line. It must not come back as a full card
-   in the middle of the page, and it must not appear a second time as a door. */
-assert.ok(!markup.includes('id="dh-daily-wisdom"'),
-  'the daily card must not sit in the home flow');
-assert.ok(!markup.includes('dh-daily-door'),
-  'the daily door is gone: one entrance only, never two');
-assert.ok(markup.includes('id="dh-today-line"'), 'the today line is under the journey button');
-const linePos = markup.indexOf('id="dh-today-line"');
-const ctaPos = markup.indexOf('id="dh-start-journey"');
-assert.ok(linePos > ctaPos, 'the line sits after the journey button');
-assert.equal((markup.match(/id="dh-today-line"/g) || []).length, 1, 'one line, not a list');
-const sheetSrc = shellSrc.slice(shellSrc.indexOf('function openDailySheet'),
-  shellSrc.indexOf('function closeDailySheet'));
+/* پیام روزانه is a full card again, in its own box, directly under Sanjesh —
+   the position it had before, and the one place it appears. */
+assert.ok(markup.includes('id="dh-daily-wisdom"'), 'the daily card is back on the page');
+assert.ok(markup.includes('class="dh-daily-box"'), 'the card sits in its own box');
+const dailyPos = markup.indexOf('id="dh-daily-wisdom"');
+const sanjeshEnd = markup.indexOf('class="dh-mk2-more');
+assert.ok(dailyPos > sanjeshPos && dailyPos < sanjeshEnd,
+  'the daily box sits below the Sanjesh box, above گوشهٔ شهر');
+assert.ok(!markup.includes('dh-today-line'), 'the one-line teaser is gone');
+assert.ok(!markup.includes('dh-daily-door'), 'there is no second entrance in the corner');
+assert.ok(!markup.includes('dh-daily-sheet'), 'no overlay: the card is inline');
+const dailyBox = markup.slice(markup.indexOf('class="dh-daily-box"'), markup.indexOf('class="dh-mk2-more'));
 for (const keep of ['id="dh-daily-wisdom"', 'id="dh-daily-text"', 'id="dh-daily-by"',
   'id="dh-next-quote"', 'id="dh-like-quote"', 'id="dh-copy-quote"',
   'پیام بعدی', '♡ پسندیدم', 'اشتراک']) {
-  assert.ok(sheetSrc.includes(keep), 'the sheet keeps the daily card part: ' + keep);
+  assert.ok(dailyBox.includes(keep), 'the daily box keeps the card part: ' + keep);
 }
+assert.equal(typeof nodes['dh-next-quote'].onclick, 'function', 'next is wired');
+assert.equal(typeof nodes['dh-like-quote'].onclick, 'function', 'like is wired');
+assert.equal(typeof nodes['dh-copy-quote'].onclick, 'function', 'share is wired');
 
-/* 6) the official Sanjesh link survives, below everything ------------------- */
-assert.ok(sanjeshLinkPos > cornerPos, 'the official link sits after the corner');
-assert.ok(index.includes('https://www.sanjesh.org') || markup.includes('sanjesh.org'),
-  'the official Sanjesh link is kept');
+/* 6) the official Sanjesh link survives, inside the corner ------------------ */
+assert.ok(sanjeshLinkPos > cornerPos, 'the official link lives inside the corner box');
+assert.ok(markup.includes('href="https://www.sanjesh.org"'), 'the official Sanjesh link is kept');
 
 console.log('PASS home corners: two first-screen choices, Sanjesh neutral below the journey, '
-  + 'one line of today\'s message under the journey, گوشهٔ شهر with five doors,'
-  + ' each with its own picture and colour, nothing removed');
+  + 'the full daily card in its own box under Sanjesh, گوشهٔ شهر with five doors'
+  + ' plus the official Sanjesh link inside it, nothing removed');
