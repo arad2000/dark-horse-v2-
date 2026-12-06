@@ -643,6 +643,7 @@
     quotesDeck = quotesDeck.slice(0, 3);
 
     var curQIdx = __dhQuoteCursor % quotesDeck.length;
+    var dailySheet = null;
     var quote = quotesDeck[curQIdx];
     var dateLabel = faDate();
 
@@ -659,6 +660,20 @@
     }
     function feat(file) {
       return '<span class="dh-mk2-feat"><img src="' + base + file + '" alt="" loading="lazy" decoding="async"></span>';
+    }
+    /**
+     * One door of «گوشهٔ شهر». Every door keeps its own image and its own
+     * colour: this is the one place on the page allowed to be bright, because
+     * nothing here is a decision and nothing here competes with the journey.
+     */
+    function cornerDoor(id, tone, image, icon, title, sub, pill) {
+      return '<button type="button" class="dh-corner-door dh-corner-' + tone + '" id="' + id + '">' +
+        (image ? feat(image) : ico(icon)) +
+        '<span class="dh-corner-door-t">' +
+          '<strong>' + title + '</strong>' +
+          '<span class="dh-corner-door-sub">' + sub + '</span>' +
+          (pill ? '<span class="dh-corner-door-pill">' + pill + '</span>' : '') +
+        '</span></button>';
     }
 
     /* Live deep-module preview metadata */
@@ -704,7 +719,12 @@
           '</div>' +
           '<div class="dh-regal-en">DARK HORSE</div>' +
           '<div class="dh-regal-fa-row"><i></i><h1 class="dh-regal-fa">اسب سیاه</h1><i></i></div>' +
-          '<p class="dh-regal-tagline">هدایت تحصیلی و انتخاب رشته بر اساس <strong class="dh-fardiyat">فردیت</strong></p>' +
+          // The approved sentence sits in one persistent wrapper so it can be
+          // read without JavaScript and never changes wording between renders.
+          // Readability: the sentence is the header's second line, so it is
+          // also announced as one string, exactly as approved.
+          '<p class="dh-regal-tagline" id="dh-regal-brand">' +
+            'هدایت تحصیلی و انتخاب رشته بر اساس <strong class="dh-fardiyat">فردیت</strong></p>' +
         '</header>' +
 
         '<div class="dh-fardiyat-ticker" id="dh-fardiyat-ticker" aria-live="polite">' +
@@ -729,6 +749,15 @@
               '<p id="dh-home-restart-note">با شروع دوباره، انتخاب‌های ذخیره‌شدهٔ سفر در همین مرورگر و دستگاه پاک می‌شود.</p>' : '') +
           '</div></section>' +
 
+        /* ۲b. یک خط از پیام امروز، درست زیر دکمهٔ سفر.
+           کوتاه است چون فقط یک اشاره است: خودِ کارت، متن کامل و سه دکمه‌اش
+           از همین خط باز می‌شوند و هیچ‌جای دیگری روی صفحه نمی‌آیند. */
+        '<button type="button" class="dh-today-line" id="dh-today-line" aria-haspopup="dialog">' +
+          '<span class="dh-today-mark" aria-hidden="true">✦</span>' +
+          '<span class="dh-today-text" id="dh-today-text">' + escape(quote.t) + '</span>' +
+          '<span class="dh-today-more" aria-hidden="true">›</span>' +
+        '</button>' +
+
         /* ۳. بلافاصله زیر سفر اکتشافی: انتخاب رشته با منطق سنجش */
         '<section class="dh-home-sanjesh-entry" aria-labelledby="dh-home-sanjesh-title">' +
           '<div class="dh-home-entry-top">' +
@@ -742,61 +771,121 @@
           '</div>' +
         '</section>' +
 
-        /* ۴. پیام روزانه در جایگاه استاندارد اپ‌های مدرن جهان (بین ناحیه تصمیم‌گیری و کاوش عمیق) */
-        '<section class="dh-mk2-quote dh-daily-wisdom" id="dh-daily-wisdom" aria-label="پیام روزانه">' +
-          '<div class="dh-mk2-quote-top">' +
-            ico('ico-quill.svg') +
-            '<span class="dh-mk2-quote-label">پیام روزانه</span>' +
-            (dateLabel ? '<span class="dh-daily-date">' + escape(dateLabel) + '</span>' : '') +
-            '<span class="dh-daily-dots" id="dh-daily-dots">' + buildDotsHtml(curQIdx) + '</span>' +
+        /* ۵. گوشهٔ شهر — شش در، هر کدام عکس و رنگ خودش، در یک جعبهٔ روشن */
+        '<section class="dh-mk2-more dh-corner" aria-labelledby="dh-corner-title">' +
+          '<div class="dh-corner-head">' +
+            '<h2 class="dh-corner-title" id="dh-corner-title">گوشهٔ شهر</h2>' +
+            '<p class="dh-corner-sub">پنج درِ دیگر؛ هر وقت خواستی بازشان کن</p>' +
           '</div>' +
-          '<div class="dh-daily-text-wrap" id="dh-daily-wrap">' +
-            '<p class="dh-mk2-quote-text" id="dh-daily-text">' + escape(quote.t) + '</p>' +
-            '<div class="dh-mk2-quote-by" id="dh-daily-by">— ' + escape(quote.tag) + '</div>' +
-          '</div>' +
-          '<div class="dh-mk2-quote-foot">' +
-            '<div class="dh-daily-actions">' +
-              '<button type="button" class="dh-quote-share-btn" id="dh-next-quote" aria-label="پیام بعدی">پیام بعدی ↻</button>' +
-              '<button type="button" class="dh-quote-share-btn' + (isQuoteSaved ? ' is-saved' : '') + '" id="dh-like-quote">' + (isQuoteSaved ? '♥ پسندیده شد' : '♡ پسندیدم') + '</button>' +
-              '<button type="button" class="dh-quote-share-btn" id="dh-copy-quote">اشتراک ↗</button>' +
-            '</div>' +
-          '</div></section>' +
-
-        /* ۵. بخش‌های اصیل و عمیق اپ به فرم مدرن و تعاملی */
-        '<section class="dh-mk2-more">' +
-          '<div class="dh-mk2-sep"><i></i><span>کاوش عمیق‌تر در فردیت</span><i></i></div>' +
-          '<button type="button" class="dh-mk2-row dh-mk2-row-hot" id="dh-open-spark">' +
-            feat('spark-feature.jpg') +
-            '<div class="dh-mk2-row-t">' +
-              '<strong>یهویی <span class="dh-bento-pill">' + sparkBadgeText + '</span></strong>' +
-              '<span>آزمایشگاه زندهٔ کشف خرده‌انگیزه‌هایی که واقعاً به جانت انرژی می‌دهند</span>' +
-            '</div>' +
-            '<span class="dh-mk2-chev"><img src="' + base + 'ico-chevron.svg" alt="" width="18" height="18" decoding="async"></span></button>' +
-          '<div class="dh-mk2-duo">' +
-            '<button type="button" class="dh-mk2-tile" id="dh-open-stories">' +
-              feat('stories-feature.jpg') +
-              '<span class="dh-tile-live-pill">' + storyBadgeText + '</span>' +
-              '<strong>داستان‌ها</strong><span>سرگذشت واقعی مسیرهای غیرخطی و اصیل</span></button>' +
-            '<button type="button" class="dh-mk2-tile" id="dh-open-poems">' +
-              feat('wisdom-feature.jpg') +
-              '<span class="dh-tile-live-pill">' + poemBadgeText + '</span>' +
-              '<strong>سخن بزرگان</strong><span>تأمل موضوعی در حکمت شاعران بزرگ</span></button></div>' +
-          '<div class="dh-mk2-duo">' +
-            '<button type="button" class="dh-mk2-tile" id="dh-open-parents">' +
-              feat('parents-feature.jpg') +
-              '<span class="dh-tile-live-pill">' + parentBadgeText + '</span>' +
-              '<strong>والدین</strong><span>همراهی هوشمندانه به‌جای فشار مقایسه</span></button>' +
-            '<button type="button" class="dh-mk2-tile" id="dh-open-guide">' +
-              ico('ico-compass.svg') +
-              '<span class="dh-tile-live-pill">سه لایه شناخت</span>' +
-              '<strong>راهنمای سامانه</strong><span>فلسفهٔ انگیزه، راهبرد شخصی و ارزش بنیادین</span></button></div>' +
-        '</section>' +
+          '<div class="dh-corner-grid">' +
+          cornerDoor('dh-open-spark', 'spark', 'spark-feature.jpg', '', 'یهویی', 'کشف خرده‌انگیزه‌ها', sparkBadgeText) +
+          cornerDoor('dh-open-stories', 'stories', 'stories-feature.jpg', '', 'داستان‌ها', 'مسیرهای غیرخطی واقعی', storyBadgeText) +
+          cornerDoor('dh-open-poems', 'wisdom', 'wisdom-feature.jpg', '', 'سخن بزرگان', 'حکمت شاعران بزرگ', poemBadgeText) +
+          cornerDoor('dh-open-parents', 'parents', 'parents-feature.jpg', '', 'والدین', 'همراهی به‌جای فشار', parentBadgeText) +
+          cornerDoor('dh-open-guide', 'guide', '', 'ico-compass.svg', 'راهنما', 'سه لایهٔ شناخت', '') +
+        '</div></section>' +
 
         '<section class="dh-sanjesh-box dh-sanjesh-line" id="dh-sanjesh-box">' +
           '<a class="dh-sanjesh-link" href="https://www.sanjesh.org" target="_blank" rel="noopener noreferrer">اطلاعیه‌های رسمی سازمان سنجش ↗</a>' +
         '</section>' +
         '</div>';
 
+
+    /**
+     * پیام روزانه — the same card, the same text and the same three buttons,
+     * opened from its own door inside «گوشهٔ شهر». It no longer stands between
+     * the journey and the corner: the first screen is two choices.
+     */
+    function openDailySheet() {
+      closeDailySheet();
+      var sheetQuote = quotesDeck[__dhQuoteCursor % quotesDeck.length];
+      var sheetSaved = loadSavedQuotes().indexOf(sheetQuote.t) >= 0;
+      var sheetDate = faDate();
+      var el = document.createElement('div');
+      el.className = 'dh-daily-sheet';
+      el.setAttribute('id', 'dh-daily-sheet');
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-label', 'پیام روزانه');
+      el.innerHTML =
+        '<div class="dh-daily-sheet-in">' +
+          '<div class="dh-daily-sheet-top">' +
+            '<span class="dh-daily-sheet-title">پیام روزانه</span>' +
+            '<button type="button" class="dh-daily-sheet-close" id="dh-daily-close">بستن</button>' +
+          '</div>' +
+          '<section class="dh-mk2-quote dh-daily-wisdom" id="dh-daily-wisdom" aria-label="پیام روزانه">' +
+            '<div class="dh-mk2-quote-top">' +
+              ico('ico-quill.svg') +
+              '<span class="dh-mk2-quote-label">پیام روزانه</span>' +
+              (sheetDate ? '<span class="dh-daily-date">' + escape(sheetDate) + '</span>' : '') +
+              '<span class="dh-daily-dots" id="dh-daily-dots">' + buildDotsHtml(__dhQuoteCursor % quotesDeck.length) + '</span>' +
+            '</div>' +
+            '<div class="dh-daily-text-wrap" id="dh-daily-wrap">' +
+              '<p class="dh-mk2-quote-text" id="dh-daily-text">' + escape(sheetQuote.t) + '</p>' +
+              '<div class="dh-mk2-quote-by" id="dh-daily-by">— ' + escape(sheetQuote.tag) + '</div>' +
+            '</div>' +
+            '<div class="dh-mk2-quote-foot">' +
+              '<div class="dh-daily-actions">' +
+                '<button type="button" class="dh-quote-share-btn" id="dh-next-quote" aria-label="پیام بعدی">پیام بعدی ↻</button>' +
+                '<button type="button" class="dh-quote-share-btn' + (sheetSaved ? ' is-saved' : '') + '" id="dh-like-quote">' + (sheetSaved ? '♥ پسندیده شد' : '♡ پسندیدم') + '</button>' +
+                '<button type="button" class="dh-quote-share-btn" id="dh-copy-quote">اشتراک ↗</button>' +
+              '</div>' +
+            '</div></section>' +
+        '</div>';
+      document.body.appendChild(el);
+      dailySheet = el;
+      bindDailyQuoteActions();
+      var closeBtn = $('dh-daily-close');
+      if (closeBtn) closeBtn.onclick = closeDailySheet;
+    }
+
+    function closeDailySheet() {
+      if (dailySheet && dailySheet.parentNode) dailySheet.parentNode.removeChild(dailySheet);
+      dailySheet = null;
+    }
+
+    /**
+     * The three handlers below are the ones that used to sit on the home card.
+     * They are rebound each time the sheet opens, because the sheet is removed
+     * from the document when it closes.
+     */
+    function bindDailyQuoteActions() {
+      on('dh-next-quote', function () {
+        dhHaptic('light');
+        __dhQuoteCursor = (__dhQuoteCursor + 1) % quotesDeck.length;
+        paintDailyQuote();
+      });
+
+      on('dh-like-quote', function () {
+        dhHaptic('success');
+        var qNow = quotesDeck[__dhQuoteCursor % quotesDeck.length];
+        var list = loadSavedQuotes();
+        var pos = list.indexOf(qNow.t);
+        if (pos >= 0) {
+          list.splice(pos, 1);
+        } else {
+          list.push(qNow.t);
+          dhToast('پیام روزانه در برگزیده‌های تو ذخیره شد ✨');
+        }
+        saveSavedQuotes(list);
+        paintDailyQuote();
+      });
+
+      on('dh-copy-quote', function () {
+        dhHaptic('light');
+        var qNow = quotesDeck[__dhQuoteCursor % quotesDeck.length];
+        var qShare = '«' + qNow.t + '»\n— ' + qNow.tag + '\n\nاسب سیاه · https://asbe-siah.ir/';
+        if (navigator.share) {
+          navigator.share({ title: 'پیام روزانه · اسب سیاه', text: qShare }).catch(function () {});
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(qShare).then(function () {
+            dhToast('پیام روزانه کپی شد ✨ آماده اشتراک‌گذاری');
+          }).catch(function () {});
+        }
+      });
+    }
 
     function on(id, fn) { var el = $(id); if (el) el.onclick = fn; }
     try { startFardiyatTicker(); } catch (eTicker) {}
@@ -840,42 +929,6 @@
         applyNow();
       }
     }
-
-    on('dh-next-quote', function () {
-      dhHaptic('light');
-      __dhQuoteCursor = (__dhQuoteCursor + 1) % quotesDeck.length;
-      paintDailyQuote();
-    });
-
-    on('dh-like-quote', function () {
-      dhHaptic('success');
-      var qNow = quotesDeck[__dhQuoteCursor % quotesDeck.length];
-      var list = loadSavedQuotes();
-      var pos = list.indexOf(qNow.t);
-      if (pos >= 0) {
-        list.splice(pos, 1);
-      } else {
-        list.push(qNow.t);
-        dhToast('پیام روزانه در برگزیده‌های تو ذخیره شد ✨');
-      }
-      saveSavedQuotes(list);
-      paintDailyQuote();
-    });
-
-    on('dh-copy-quote', function () {
-      dhHaptic('light');
-      var qNow = quotesDeck[__dhQuoteCursor % quotesDeck.length];
-      var qShare = '«' + qNow.t + '»\n— ' + qNow.tag + '\n\nاسب سیاه · https://asbe-siah.ir/';
-      if (navigator.share) {
-        navigator.share({ title: 'پیام روزانه · اسب سیاه', text: qShare }).catch(function () {});
-        return;
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(qShare).then(function () {
-          dhToast('پیام روزانه کپی شد ✨ آماده اشتراک‌گذاری');
-        }).catch(function () {});
-      }
-    });
 
     on('dh-open-sanjesh', function () {
       dhHaptic('light');
@@ -932,6 +985,13 @@
       else dhToast('در حال بارگذاری بخش والدین…');
       try { setTimeout(shellScrollTop, 50); setTimeout(shellScrollTop, 200); } catch (eS2) {}
     });
+    on('dh-today-line', function () {
+      // One line under the journey button, and the card behind it. There is no
+      // second entrance: the corner has no daily door any more.
+      dhHaptic('light');
+      openDailySheet();
+    });
+
     on('dh-open-guide', function () {
       dhHaptic('light');
       try { shellScrollTop(); } catch (eS) {}
