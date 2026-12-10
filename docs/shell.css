@@ -3746,10 +3746,11 @@ html, body {
   align-items: center;
   gap: 0;
   min-width: 0;
-  max-height: 46px;
+  max-height: 50px;
   overflow: hidden;
-  padding: 14px 8px 9px;
-  background: linear-gradient(180deg, rgba(6, 7, 12, 0) 0%, rgba(6, 7, 12, 0.74) 48%, rgba(6, 7, 12, 0.9) 100%);
+  padding: 14px 6px 9px;
+  /* Just a short shade under the title - not a panel. */
+  background: linear-gradient(180deg, rgba(6, 7, 12, 0) 0%, rgba(6, 7, 12, 0.82) 55%, rgba(6, 7, 12, 0.9) 100%);
 }
 
 /* One big title. The tile carries nothing else: no sub-line, no badge, no
@@ -3758,15 +3759,18 @@ html, body {
 .dh-corner-door-title {
   display: block;
   width: 100%;
-  font-size: 0.95rem;
-  line-height: 1.35;
+  font-size: 0.92rem;
+  line-height: 1.3;
   font-weight: 900;
-  color: #fff6e2;
+  color: #fff8ea;
   text-align: center;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.55);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+@media (max-width: 360px) {
+  .dh-corner-door-title { font-size: 0.84rem; }
 }
 .dh-corner-door-t strong {
   font-size: 0.82rem;

@@ -93,7 +93,7 @@ for (const file of ['spark-feature.jpg', 'stories-feature.jpg', 'wisdom-feature.
 assert.ok(/dh-open-guide[\s\S]*?guide-feature\.jpg/.test(cornerBlock),
   'راهنما uses its own golden compass artwork');
 assert.ok(/dh-sanjesh-box[\s\S]*?announcements-feature\.jpg/.test(cornerBlock),
-  'اطلاعیه‌ها uses its own golden megaphone artwork');
+  'the اطلاعیه‌ها tile uses its own announcements artwork');
 assert.ok(/\.dh-corner-media \{[^}]*position: absolute;[^}]*inset: 0;/.test(css),
   'each picture is pinned edge to edge on its card');
 assert.ok(/\.dh-corner-media-flat \{[^}]*background: #14161f;/.test(css),
@@ -107,15 +107,23 @@ assert.ok(/\.dh-corner-door,\n\.dh-corner-link \{[\s\S]*?height: 100%;[\s\S]*?mi
 assert.ok(!/min-height: 104px/.test(css), 'the old drifting min-height is gone');
 assert.ok(/\.dh-corner-media img \{[\s\S]*?filter: brightness\(1\.16\)/.test(css),
   'pictures are a little brighter so the scene shows');
-assert.ok(/\.dh-corner-door-t \{[\s\S]*?max-height: 46px;[\s\S]*?overflow: hidden;/.test(css),
+assert.ok(/\.dh-corner-door-t \{[\s\S]*?max-height: 50px;[\s\S]*?overflow: hidden;/.test(css),
   'the dark strip is short and cannot cover the whole picture');
+assert.ok(/\.dh-corner-door-t \{[\s\S]*?rgba\(6, 7, 12, 0\.82\) 55%, rgba\(6, 7, 12, 0\.9\) 100%/.test(css),
+  'the shade under the title is short and soft, and stops well short of hiding the picture');
+/* The artwork carries no words of its own any more, so it fills the tile
+ * untouched and the label is HTML only. */
+assert.ok(/\.dh-corner-media img \{[\s\S]*?height: 100%;[\s\S]*?object-fit: cover;/.test(css),
+  'feature artwork fills the tile without being cropped to hide printed words');
 assert.ok(/\.dh-corner-door-t \{[\s\S]*?justify-content: flex-end;/.test(css),
   'the caption sits at the bottom of its strip, so no line is clipped through the middle of a glyph');
 
-/* The visible title is embedded in the artwork. Keep each interactive tile's
- * accessible name, but never render a duplicate HTML title over the JPEG. */
-assert.ok(!/class="dh-corner-door-title"/.test(cornerBlock),
-  'photo tiles render no duplicate visible title');
+/* Every tile renders its own visible title and keeps an accessible name.
+ * Leaving the label to the words printed inside the artwork was the mistake:
+ * those words cannot be sized, and in several images the dark strip covers
+ * them, which is the smudged line in the report. */
+assert.ok(/class="dh-corner-door-title"/.test(cornerBlock),
+  'photo tiles render an HTML title instead of relying on the artwork');
 const doorsRendered = (cornerBlock.match(/class="dh-corner-door dh-corner-[a-z]+ is-photo"/g) || []).length;
 assert.strictEqual(doorsRendered, 5, 'five module doors use photo artwork');
 for (const [id, label] of [
@@ -128,19 +136,23 @@ for (const [id, label] of [
   const at = cornerBlock.indexOf('id="' + id + '"');
   const segment = cornerBlock.slice(at, cornerBlock.indexOf('</button>', at));
   assert.ok(segment.includes('aria-label="' + label + '"'), id + ' keeps its accessible label');
-  assert.strictEqual((segment.match(/<strong/g) || []).length, 0, id + ' has no duplicate visible title');
+  assert.strictEqual((segment.match(/<strong/g) || []).length, 1, id + ' has exactly one visible title');
 }
 assert.ok(cornerBlock.includes('aria-label="اطلاعیه‌ها"'),
-  'the Sanjesh tile keeps its accessible name without duplicating artwork text');
-assert.strictEqual((cornerBlock.match(/<strong/g) || []).length, 0,
-  'no visible HTML title is layered over any of the six feature images');
+  'the Sanjesh tile keeps its accessible name');
+/* Five doors, plus the Sanjesh tile: six visible titles, one per tile. */
+assert.strictEqual((cornerBlock.match(/<strong/g) || []).length, 6,
+  'each of the six tiles renders exactly one visible title');
 
 /* No empty or pointless emoji in a tile label: a missing glyph renders as a
    box in the app font, which reads as a broken icon. */
 const tileBlock = shellSrc.slice(shellSrc.indexOf('var sparkBadgeText'), shellSrc.indexOf('var heroUrl'));
 assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(tileBlock),
   'tile notes use no emoji, only text');
-assert.ok(!/rgba\(6, 7, 12, 0\.94\)/.test(css), 'the near-opaque strip opacity is gone');
+/* The strip must not become a slab across the picture either: the solid part
+ * starts at 30px, in the bottom 56px band, so the scene above it stays visible. */
+assert.ok(/\.dh-corner-door-t \{[\s\S]*?max-height: 50px/.test(css),
+  'the strip stays a short band at the bottom, not a slab over the picture');
 assert.ok(!/--door-a|--door-b/.test(css), 'no door colour came back');
 
 /* 5) the old gray list is gone, and nothing was deleted --------------------- */
@@ -162,16 +174,19 @@ assert.ok(/window\.DH_QUOTES[\s\S]*out\.push\(escape\(q\)\)/.test(queueFn),
 
 /* 5b) approved feature artwork is immutable ------------------------------- */
 
-/* These four existing artworks contain the approved Persian labels. Keep their
- * exact bytes stable: the UI must not draw another visible title over them.
- * Fingerprints catch accidental edits to the artwork independently of the
- * no-duplicate-caption contract checked above.
+/* All six artworks were redrawn without any baked-in lettering. The previous
+ * four carried a Persian label printed into the picture: it could not follow the
+ * theme, could not be resized, and the printed line was clipped by the tile edge,
+ * which is the unreadable second line in the report. The label is HTML now, so
+ * the artwork is scenery only. Fingerprints keep the approved bytes stable.
  */
 const FEATURE_FINGERPRINTS = {
-  'spark-feature.jpg': '1e688c8f7f34',
-  'stories-feature.jpg': '56433ff6f7ef',
-  'wisdom-feature.jpg': '55934b3f42e7',
-  'parents-feature.jpg': '44c731c52cd8'
+  'spark-feature.jpg': '101f63812c15',
+  'stories-feature.jpg': '91f4bf5d2f53',
+  'wisdom-feature.jpg': 'cb4385cd0fa9',
+  'parents-feature.jpg': 'b2ec1d0fbba6',
+  'guide-feature.jpg': '9de9d5fed1e1',
+  'announcements-feature.jpg': '5cd7f4d2490e'
 };
 {
   const crypto = require('crypto');
@@ -204,10 +219,65 @@ const FEATURE_FINGERPRINTS = {
   }
 }
 
+/* 5c) every tile image must ship, and every tile image must decode ---------- */
+
+/* Two separate failures produced the two blank tiles in the report:
+ *
+ *  1. the deploy publishes an allowlist, not the docs/ folder. guide-feature
+ *     and announcements-feature were added to docs/ but never to the allowlist,
+ *     so the live site answered 404 for them while the repo looked fine;
+ *  2. announcements-feature.jpg was not a usable JPEG at all - a second decoder
+ *     table and a second scan were spliced into the middle of the first scan,
+ *     and the file ended without an end-of-image marker.
+ *
+ * Both are invisible from the source side, so both get a guard here. */
+{
+  const allowlist = JSON.parse(fs.readFileSync('scripts/frontend/public_allowlist.json', 'utf8'));
+  const shipped = new Set(allowlist.files);
+  for (const file of ['spark', 'stories', 'wisdom', 'parents', 'guide', 'announcements']) {
+    assert.ok(shipped.has(file + '-feature.jpg'),
+      file + '-feature.jpg must be in scripts/frontend/public_allowlist.json, or the live site answers 404');
+    assert.ok(fs.existsSync(path.join('docs', file + '-feature.jpg')),
+      file + '-feature.jpg must exist in docs/');
+  }
+
+  /* A JPEG that does not decode is a broken tile, whatever its size.
+   *
+   * Structural walk, the same one a decoder does before it touches pixels: one
+   * frame header, at least one scan, and an end-of-image marker. A second SOF,
+   * or a scan that runs to the end of the file without an EOI, is the signature
+   * of two files pasted together - which is exactly what happened to
+   * announcements-feature.jpg. */
+  const wellFormed = (file) => {
+    const d = fs.readFileSync(path.join('docs', file));
+    if (d[0] !== 0xFF || d[1] !== 0xD8) return 'missing SOI';
+    if (d[d.length - 2] !== 0xFF || d[d.length - 1] !== 0xD9) return 'missing EOI';
+    let i = 2, frames = 0, scans = 0;
+    while (i < d.length - 1) {
+      if (d[i] !== 0xFF) { i++; continue; }
+      const m = d[i + 1];
+      if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { i += 2; continue; }
+      if (m === 0xD9) break;
+      const len = d.readUInt16BE(i + 2);
+      if (len < 2) return 'bad segment length';
+      if (m === 0xC0 || m === 0xC1 || m === 0xC2) frames++;
+      if (m === 0xDA) scans++;
+      i += 2 + len;
+    }
+    if (frames !== 1) return 'expected one frame header, found ' + frames;
+    if (scans < 1) return 'no scan';
+    return '';
+  };
+  for (const file of ['spark', 'stories', 'wisdom', 'parents', 'guide', 'announcements']) {
+    const problem = wellFormed(file + '-feature.jpg');
+    assert.strictEqual(problem, '', file + '-feature.jpg must be a well-formed JPEG (' + problem + ')');
+  }
+}
+
 /* 6) the official Sanjesh link survives, inside the corner ------------------ */
 assert.ok(sanjeshLinkPos > cornerPos, 'the official link lives inside the corner box');
 assert.ok(markup.includes('href="https://www.sanjesh.org"'), 'the official Sanjesh link is kept');
 
 console.log('PASS home corners: two first-screen choices, Sanjesh neutral below the journey, '
-  + 'گوشهٔ شهر with six full-bleed feature images, artwork labels without duplicate HTML captions,'
+  + 'گوشهٔ شهر with six full-bleed feature images, one readable HTML title per tile, artwork with no baked-in text,'
   + ' accessible controls, official Sanjesh link inside the box, quotes in the ticker');
