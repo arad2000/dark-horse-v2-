@@ -1,4 +1,4 @@
-/* pwa-boot.js v82 — instant cached HTML shell + native install prompt capture */
+/* pwa-boot.js v83 — instant cached HTML shell + native install prompt capture */
 (function () {
   'use strict';
 
