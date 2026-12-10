@@ -302,7 +302,10 @@ assert.ok(!homeMarkup.includes('dh-worlds-strip'), '6 Worlds strip must be compl
 /* The corner tiles now carry one big title and nothing else: a live preview
  * line was a second label stacked on artwork that already prints words. */
 assert.ok(/aria-label="داستان‌ها"/.test(homeMarkup), 'the Stories tile keeps its accessible name while the image carries the visible title');
-assert.ok(!homeMarkup.includes('class="dh-corner-door-title"'), 'feature artwork is not covered by a duplicate HTML title');
+/* Each tile now renders its own title. The artwork is scenery: leaving the
+ * label to the words inside the JPEG is what produced the unreadable line. */
+assert.strictEqual((homeMarkup.match(/class="dh-corner-door-title"/g) || []).length, 6,
+  'all six feature tiles render one readable HTML title');
 assert.ok(!homeMarkup.includes('روایت امروز: ' + 'سوزان'), 'no live preview line is stacked under the title');
 
 /* Verify Requirement 4 & 5: Exact Vertical Ordering on Home:

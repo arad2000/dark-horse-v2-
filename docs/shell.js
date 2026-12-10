@@ -707,6 +707,11 @@
       /* Preview metadata stays in the call signature for readable call sites.
        * Photo tiles take their visible title from the artwork; only the
        * no-photo fallback renders a separate HTML caption. */
+      /* Every tile carries one readable HTML title, photographs included.
+       * Relying on the words printed inside the artwork was the mistake: the
+       * type is baked into the picture, so it cannot be resized, cannot follow
+       * the theme, and in several images it is clipped or half-covered by the
+       * dark strip. The artwork is scenery; the label is ours. */
       var hasImage = Boolean(image);
       var media = hasImage
         ? '<span class="dh-corner-media"><img src="' + base + image + '" alt="" loading="lazy" decoding="async"></span>'
@@ -715,7 +720,7 @@
       var cls = hasImage
         ? 'dh-corner-door dh-corner-' + tone + ' is-photo'
         : 'dh-corner-door dh-corner-' + tone + ' is-flat';
-      var caption = hasImage ? '' :
+      var caption =
         '<span class="dh-corner-door-t">' +
           '<strong class="dh-corner-door-title">' + title + '</strong>' +
         '</span>';
@@ -825,6 +830,9 @@
           '<a class="dh-corner-link is-photo dh-sanjesh-line" id="dh-sanjesh-box" aria-label="اطلاعیه‌ها"' +
             ' href="https://www.sanjesh.org" target="_blank" rel="noopener noreferrer">' +
             '<span class="dh-corner-media"><img src="' + base + 'announcements-feature.jpg" alt="" loading="lazy" decoding="async"></span>' +
+            '<span class="dh-corner-door-t">' +
+              '<strong class="dh-corner-door-title">اطلاعیه‌ها</strong>' +
+            '</span>' +
             '</a>' +
         '</div></section>' +
 
