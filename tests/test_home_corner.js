@@ -60,7 +60,9 @@ assert.ok(!/f0c040|d4af37|240,\s*192/.test(sanjeshBlock), 'the Sanjesh block car
 assert.ok(cornerPos > sanjeshPos, 'گوشهٔ شهر sits below the two first-screen choices');
 assert.ok(markup.includes('dh-corner-title') && markup.includes('گوشهٔ شهر'), 'the box is named');
 assert.ok(!markup.includes('dh-corner-sub'), 'the sentence under گوشهٔ شهر is removed');
-const cornerBlock = markup.slice(cornerPos, sanjeshLinkPos);
+const cornerEnd = markup.indexOf('</div></section>', sanjeshLinkPos);
+assert.ok(cornerEnd > sanjeshLinkPos, 'the corner grid closes after the official tile');
+const cornerBlock = markup.slice(cornerPos, cornerEnd + '</div></section>'.length);
 assert.ok(!/پنج در|شش در|درِ دیگر|وقت خواستی/.test(cornerBlock),
   'the corner carries no door-count sentence: only the title');
 const doors = [...cornerBlock.matchAll(/class="dh-corner-door dh-corner-([a-z]+)/g)].map(m => m[1]);
@@ -158,17 +160,12 @@ const queueFn = shellSrc.slice(shellSrc.indexOf('function dhBuildTickerQueue'),
 assert.ok(/window\.DH_QUOTES[\s\S]*out\.push\(escape\(q\)\)/.test(queueFn),
   'each daily quote is pushed into the rotating queue');
 
-/* 5b) the photographs must not carry their own text ----------------------- */
+/* 5b) approved feature artwork is immutable ------------------------------- */
 
-/* The four feature images once had a Persian title and a second line baked into
- * the JPEG near the bottom. The tile then drew its own caption over them: two
- * different texts on top of each other, which is exactly the doubled,
- * half-clipped label in the report.
- *
- * A photograph is a picture, not a label. The check is a fingerprint, not an
- * image decode: these four files are already flat in their bottom band, so any
- * new version that draws text there has a different digest and fails here.
- * Regenerating them without text is the only correct way to update this list.
+/* These four existing artworks contain the approved Persian labels. Keep their
+ * exact bytes stable: the UI must not draw another visible title over them.
+ * Fingerprints catch accidental edits to the artwork independently of the
+ * no-duplicate-caption contract checked above.
  */
 const FEATURE_FINGERPRINTS = {
   'spark-feature.jpg': '1e688c8f7f34',
@@ -180,8 +177,30 @@ const FEATURE_FINGERPRINTS = {
   const crypto = require('crypto');
   for (const [file, expected] of Object.entries(FEATURE_FINGERPRINTS)) {
     const digest = crypto.createHash('md5').update(fs.readFileSync(path.join('docs', file))).digest('hex').slice(0, 12);
-    assert.strictEqual(digest, expected,
-      file + ' changed: verify its bottom band is still free of baked-in text before updating this fingerprint');
+    assert.strictEqual(digest, expected, file + ' changed: review the artwork before updating its fingerprint');
+  }
+
+  /* New feature assets must be present in the base branch and match the same
+     square dimensions as the existing four tiles. */
+  for (const file of ['guide-feature.jpg', 'announcements-feature.jpg']) {
+    const image = fs.readFileSync(path.join('docs', file));
+    assert.ok(image.length > 1000 && image[0] === 0xff && image[1] === 0xd8,
+      file + ' must be a valid JPEG asset');
+    let width = 0, height = 0, offset = 2;
+    const sof = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+    while (offset + 9 < image.length) {
+      if (image[offset] !== 0xff) { offset += 1; continue; }
+      const marker = image[offset + 1];
+      const segmentLength = image.readUInt16BE(offset + 2);
+      if (sof.has(marker)) {
+        height = image.readUInt16BE(offset + 5);
+        width = image.readUInt16BE(offset + 7);
+        break;
+      }
+      if (marker === 0xda || marker === 0xd9) break;
+      offset += 2 + segmentLength;
+    }
+    assert.deepStrictEqual([width, height], [224, 224], file + ' must be square 224x224 like the existing assets');
   }
 }
 
