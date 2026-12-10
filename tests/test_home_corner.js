@@ -60,6 +60,8 @@ assert.ok(cornerPos > sanjeshPos, 'گوشهٔ شهر sits below the two first-sc
 assert.ok(markup.includes('dh-corner-title') && markup.includes('گوشهٔ شهر'), 'the box is named');
 assert.ok(!markup.includes('dh-corner-sub'), 'the sentence under گوشهٔ شهر is removed');
 const cornerBlock = markup.slice(cornerPos, sanjeshLinkPos);
+assert.ok(!/پنج در|شش در|درِ دیگر|وقت خواستی/.test(cornerBlock),
+  'the corner carries no door-count sentence: only the title');
 const doors = [...cornerBlock.matchAll(/class="dh-corner-door dh-corner-([a-z]+)/g)].map(m => m[1]);
 assert.deepEqual(doors, ['spark', 'stories', 'wisdom', 'parents', 'guide'],
   'exactly five module doors, none dropped');
