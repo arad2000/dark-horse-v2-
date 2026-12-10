@@ -58,12 +58,17 @@ function makeNode(tag) {
       return out;
     },
     set textContent(v) { this._text = String(v); this.children = []; },
+    root: null,
     matches(sel) {
       if (sel === '.dh-home-wrap') return String(this.className).split(/\s+/).indexOf('dh-home-wrap') >= 0;
       if (sel === '.dh-update-notice') return this.id === 'dh-update-notice';
       if (sel === '.dh-update-notice-fine') return String(this.className).split(/\s+/).indexOf('dh-update-notice-fine') >= 0;
       if (sel === 'button') return this.tag === 'button';
       if (sel === '.card') return String(this.className).split(/\s+/).indexOf('card') >= 0;
+      if (sel === '.dh-update-row') return String(this.className).split(/\s+/).indexOf('dh-update-row') >= 0;
+      if (sel === '.dh-update-row-text') return String(this.className).split(/\s+/).indexOf('dh-update-row-text') >= 0;
+      if (sel === '.dh-update-row-fine') return String(this.className).split(/\s+/).indexOf('dh-update-row-fine') >= 0;
+      if (sel.charAt(0) === '#') return this.id === sel.slice(1);
       return false;
     },
     querySelector(sel) {
@@ -75,19 +80,35 @@ function makeNode(tag) {
       return null;
     },
     querySelectorAll(sel, acc) {
+      /* `document.body.querySelectorAll('*')` must reach the whole document,
+       * otherwise getElementById cannot see the tab bar and the update dot
+       * silently has nowhere to go. */
       const out = acc || [];
       for (const c of this.children) {
-        if (c.matches(sel)) out.push(c);
-        c.querySelectorAll(sel, out);
+        if (sel === '*' || c.matches(sel)) out.push(c);
+        c.querySelectorAll(sel === '*' ? '*' : sel, out);
       }
       return out;
+    },
+    remove() {
+      if (this.parentNode) this.parentNode.removeChild(this);
     }
   };
   return node;
 }
 
+function attached(node) {
+  let walk = node;
+  while (walk) {
+    if (walk === node.root) return true;
+    walk = walk.parentNode;
+  }
+  return false;
+}
+
 function makeDocument(profileFirstChildIsHeader) {
   const body = makeNode('body');
+  body.root = body;
   const app = makeNode('div'); app.id = 'app';
   const wrap = makeNode('div'); wrap.className = 'dh-home-wrap';
   const card = makeNode('div');
@@ -102,14 +123,39 @@ function makeDocument(profileFirstChildIsHeader) {
     ['app', app],
     ['profile-card', card]
   ]);
+  /* The profile tab lives in a tab bar that shell.js rebuilds; the update dot
+   * must not be attached to the button's own click target. */
+  const nav = makeNode('nav'); nav.id = 'dh-tabbar';
+  const tab = makeNode('button'); tab.attrs['data-tab'] = 'profile';
+  const slot = makeNode('span'); slot.id = 'dh-update-slot';
+  tab.appendChild(slot); nav.appendChild(tab);
+  nav.root = body; tab.root = body; slot.root = body;
+  body.appendChild(nav);
+  byId.set('dh-tabbar', nav); byId.set('dh-update-slot', slot);
+  /* a child gets its id into the map too, so a dot can be looked up by id */
+  if (slot.appendChild) {
+    const origSlotAppend = slot.appendChild.bind(slot);
+    slot.appendChild = function (n) { const r = origSlotAppend(n); if (n.id) byId.set(n.id, n); return r; };
+  }
+  const html = makeNode('html'); html.root = body;
+  html.classList = {
+    _set: new Set(),
+    add(c) { this._set.add(c); },
+    remove(c) { this._set.delete(c); },
+    toggle(c, on) { on ? this._set.add(c) : this._set.delete(c); },
+    contains(c) { return this._set.has(c); }
+  };
   const document = {
     readyState: 'complete',
     body,
-    documentElement: makeNode('html'),
-    createElement: tag => makeNode(tag),
-    createTextNode: t => { const n = makeNode('#text'); n._text = String(t); return n; },
+    documentElement: html,
+    createElement: tag => { const n = makeNode(tag); n.root = body; return n; },
+    createTextNode: t => { const n = makeNode('#text'); n._text = String(t); n.root = body; return n; },
     getElementById(id) {
-      if (byId.has(id)) return byId.get(id);
+      /* Real getElementById only sees the document tree. The byId map keeps
+       * nodes after removal, so check reachability first — otherwise a removed
+       * notice would look present forever. */
+      if (byId.has(id) && attached(byId.get(id))) return byId.get(id);
       const found = body.querySelectorAll('*').concat([body]).filter(n => n.id === id)[0];
       return found || null;
     },
@@ -122,12 +168,18 @@ function makeDocument(profileFirstChildIsHeader) {
     if (node.id) byId.set(node.id, node);
     return r;
   };
-  return { document, app, wrap, card, byId };
+  const api = { document, app, wrap, card, byId, nav, tab, slot, html };
+  /* the module looks the tab bar up with getElementById; keep the map honest */
+  byId.set('dh-tabbar', nav);
+  byId.set('dh-update-slot', slot);
+  return api;
 }
 
 function run(opts) {
   const options = opts || {};
   const dom = makeDocument(!!options.headerFirstChild);
+  if (options.onProfile) dom.html.classList.add('dh-on-profile');
+  if (options.seen) { /* already acknowledged on this device */ }
   const requests = [];
   const w = {
     document: dom.document,
@@ -144,6 +196,12 @@ function run(opts) {
     reloads: 0,
     replacedWith: null,
     URL: URL,
+    localStorage: {
+      _v: new Map(options.seen ? [['dh_update_seen_cache_v1', options.seen]] : []),
+      getItem(k) { return this._v.has(k) ? this._v.get(k) : null; },
+      setItem(k, v) { this._v.set(k, String(v)); },
+      removeItem(k) { this._v.delete(k); }
+    },
     caches: {
       deleted: [],
       keys() { return Promise.resolve(['darkhorse-v82', 'darkhorse-v83']); },
@@ -207,47 +265,68 @@ function later(promise) { pendingTests.push(Promise.resolve(promise)); }
     'the sentence is not in the document text at all');
 }
 
-/* ---------- 2. a different version: one notice, immediately above the card ---------- */
+/* ---------- 2. a different version: a dot on پروفایل, never the home screen -- */
 for (const headerFirstChild of [false, true]) {
-  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', headerFirstChild });
-  const box = notice(r);
   const shape = headerFirstChild ? 'reflowed (dh-profile-header)' : 'shell (.card)';
-  assert(box, shape + ': a different version must create the notice');
-  assert.strictEqual(r.dom.wrap.querySelectorAll('.dh-update-notice').length, 1,
-    shape + ': exactly one notice');
-  assert.strictEqual(r.dom.wrap.children[0], box, shape + ': the notice is above the card');
-  assert.strictEqual(box.parentNode, r.dom.wrap, shape + ': attached to the profile wrap');
-  assert.strictEqual(r.dom.card.children.length, 0, shape + ': the card is not invaded');
 
-  assert.strictEqual(r.w.DHUpdateNotice.title,
-    'نسخهٔ تازه‌ای از سامانه آماده است. برای دیدن اصلاحات، یک بار به‌روزرسانی کنید.');
-  assert(box.textContent.indexOf('نسخهٔ تازه‌ای از سامانه آماده است') >= 0,
+  /* home: no message at all, only the dot */
+  const home = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', headerFirstChild });
+  assert.strictEqual(notice(home), null, shape + ': the home screen carries no update box');
+  assert.strictEqual(home.dom.wrap.querySelectorAll('.dh-update-row').length, 0,
+    shape + ': and no update row on the home screen');
+  /* Re-entering home after the profile must take the row away, not leave it. */
+  home.w.DHUpdateNotice.render();
+  assert.strictEqual(home.dom.wrap.querySelectorAll('.dh-update-row').length, 0,
+    shape + ': a re-render on home leaves no row behind');
+
+  /* ...and a row painted while پروفایل was open must be gone once home renders. */
+  const flip = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', headerFirstChild, onProfile: true });
+  assert.strictEqual(flip.dom.wrap.querySelectorAll('.dh-update-row').length, 1, shape + ': row on profile');
+  flip.dom.html.classList.remove('dh-on-profile');
+  flip.w.DHUpdateNotice.render();
+  assert.strictEqual(flip.dom.wrap.querySelectorAll('.dh-update-row').length, 0,
+    shape + ': leaving پروفایل removes the row');
+  assert.strictEqual(home.dom.document.body.querySelectorAll('.dh-update-notice').length, 0,
+    shape + ': no update box anywhere on home');
+  assert.strictEqual(home.dom.wrap.children[0], home.dom.card, shape + ': nothing is inserted above the card');
+  assert.strictEqual(home.dom.document.body.textContent.indexOf('نسخهٔ تازه‌ای'), -1,
+    shape + ': the sentence does not appear on the home screen');
+  const dot = home.dom.byId.get('dh-update-tab-dot');
+
+  assert(dot, shape + ': the پروفایل tab carries a dot instead');
+  assert.strictEqual(dot.parentNode, home.dom.slot, shape + ': the dot sits in the tab slot, not on the click target');
+
+  /* profile: one row inside the card, with the sentence and one button */
+  const prof = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', headerFirstChild, onProfile: true });
+  const row = prof.dom.byId.get('dh-update-profile-row');
+  assert(row, shape + ': on پروفایل the update is shown');
+  assert.strictEqual(row.parentNode, prof.dom.wrap,
+    shape + ': the row sits on the profile screen');
+  assert.strictEqual(prof.dom.wrap.children.indexOf(row), prof.dom.wrap.children.indexOf(prof.dom.card) + 1,
+    shape + ': the row follows the profile card, not the home screen');
+  assert.strictEqual(prof.dom.wrap.querySelectorAll('.dh-update-row').length, 1, shape + ': exactly one row');
+  assert(row.textContent.indexOf('نسخهٔ تازه‌ای از سامانه آماده است') >= 0,
     shape + ': the required sentence is the one shown');
 
-  const buttons = box.querySelectorAll('button');
+  const buttons = row.querySelectorAll('button');
   assert.strictEqual(buttons.length, 1, shape + ': exactly one button');
   assert.strictEqual(buttons[0].textContent, 'به‌روزرسانی', shape + ': the button is labelled به‌روزرسانی');
-
-  const fine = box.querySelector('.dh-update-notice-fine');
-  assert(fine, shape + ': the fine print exists');
-  assert.strictEqual(fine.textContent,
-    'اگر بعد از به‌روزرسانی هنوز تفاوتی ندیدید، اپ را یک بار حذف و دوباره نصب کنید.');
-  assert.strictEqual(box.querySelectorAll('.dh-update-notice-fine').length, 1,
-    shape + ': the uninstall advice appears exactly once');
 }
 
-/* ---------- 3. repainting the profile must not stack notices ---------- */
+/* ---------- 3. repainting must not stack rows or dots ---------- */
 {
-  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83' });
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', onProfile: true });
   for (let i = 0; i < 5; i++) r.w.DHUpdateNotice.render();
-  assert.strictEqual(r.dom.wrap.querySelectorAll('.dh-update-notice').length, 1,
-    'repeated renders keep a single notice and do not insert around themselves');
+  assert.strictEqual(r.dom.wrap.querySelectorAll('.dh-update-row').length, 1,
+    'repeated renders keep a single row');
+  assert.strictEqual(r.dom.slot.children.length, 1,
+    'repeated renders keep a single dot');
 }
 
 /* ---------- 4. the notice disappears when the versions catch up ---------- */
 {
-  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83' });
-  assert(notice(r), 'starts visible');
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', onProfile: true });
+  assert(r.dom.byId.get('dh-update-profile-row'), 'starts visible');
   r.w.XMLHttpRequest = function () {
     const self = this;
     this.status = 0; this.responseText = '';
@@ -261,8 +340,10 @@ for (const headerFirstChild of [false, true]) {
     };
   };
   vm.runInContext(moduleSource, r.w); // fresh module, new answers
-  assert.strictEqual(r.dom.wrap.querySelectorAll('.dh-update-notice').length, 0,
-    'once versions match, the stale notice is removed');
+  assert.strictEqual(r.dom.wrap.querySelectorAll('#dh-update-profile-row').length, 0,
+    'once versions match, the stale row is removed');
+  assert.strictEqual(r.dom.document.body.querySelectorAll('#dh-update-tab-dot').length, 0,
+    'and the dot goes with it');
 }
 
 /* ---------- 5. no published value, no message (never guess) ---------- */
@@ -288,8 +369,8 @@ for (const headerFirstChild of [false, true]) {
 
 /* ---------- 7. pressing the button clears caches + SW and reloads once ---------- */
 {
-  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83' });
-  const btn = notice(r).querySelector('button');
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', onProfile: true });
+  const btn = r.dom.byId.get('dh-update-profile-row').querySelector('button');
   btn.onclick({ preventDefault() {}, stopPropagation() {} });
   later(Promise.resolve().then(() => new Promise(res => setTimeout(res, 0))).then(() => {
     assert.deepStrictEqual(r.w.caches.deleted.sort(), ['darkhorse-v82', 'darkhorse-v83'],
@@ -304,8 +385,8 @@ for (const headerFirstChild of [false, true]) {
 
 /* ---------- 7b. the button really lands on a fresh document ---------- */
 {
-  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83' });
-  const btn = notice(r).querySelector('button');
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', onProfile: true });
+  const btn = r.dom.byId.get('dh-update-profile-row').querySelector('button');
   btn.onclick({ preventDefault() {}, stopPropagation() {} });
   later(Promise.resolve().then(() => new Promise(res => setTimeout(res, 0))).then(() => {
     const landed = r.w.replacedWith || r.w.location.href;
@@ -320,14 +401,45 @@ for (const headerFirstChild of [false, true]) {
 
 /* ---------- 7c. in a WebView the banner must not pretend ---------- */
 {
-  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', webview: true });
-  const box = notice(r);
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', webview: true, onProfile: true });
+  const box = r.dom.byId.get('dh-update-profile-row');
   assert(box, 'the reader is still told a newer version exists');
   assert.strictEqual(box.querySelector('button'), null,
     'a WebView cannot update itself by clearing a cache, so it must not offer a button that does nothing');
   assert(/نسخهٔ تازه/.test(box.textContent), 'the text still names the situation');
   assert(/نصب کنید|مرورگر/.test(box.textContent), 'and says what actually works: a new install, or the browser');
   assert(!/به‌روزرسانی کنید/.test(box.textContent), 'it must not claim an in-place update');
+}
+
+/* ---------- 7d. pressing the button removes it from the screen at once ------ */
+{
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', onProfile: true });
+  const row = r.dom.byId.get('dh-update-profile-row');
+  assert(row, 'starts visible');
+  row.querySelector('button').onclick({ preventDefault() {} });
+  assert.strictEqual(r.dom.wrap.querySelectorAll('.dh-update-row').length, 0,
+    'the row is gone the moment the button is pressed, before any navigation');
+  assert.strictEqual(r.dom.slot.children.length, 0, 'and the tab dot goes with it');
+  assert.strictEqual(r.w.localStorage.getItem('dh_update_seen_cache_v1'), 'darkhorse-v83',
+    'the published version is recorded on this device');
+}
+
+/* ---------- 7e. it must not come back on the next open --------------------- */
+{
+  /* Same phone, same published version, the update never actually applied -
+   * exactly the state in the screenshot. It must stay silent. */
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', seen: 'darkhorse-v83', onProfile: true });
+  assert.strictEqual(r.w.document.getElementById('dh-update-profile-row'), null,
+    'an acknowledged update is not announced twice');
+  assert.strictEqual(r.dom.slot.children.length, 0, 'no dot returns either');
+  assert.strictEqual(r.w.DHUpdateNotice.isDifferent(), false, 'the module agrees');
+}
+
+/* ---------- 7f. a genuinely newer release does speak again ------------ */
+{
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v84', seen: 'darkhorse-v83' });
+  assert.strictEqual(r.w.DHUpdateNotice.isDifferent(), true,
+    'acknowledging v83 must not silence v84');
 }
 
 /* ---------- 8. the release file is network-first and never cached ---------- */
@@ -373,7 +485,7 @@ function afterButton() {
   assert.strictEqual(release.cache, BUILT,
     'the published cache id must match the build id, or every reader sees a false update');
 
-  console.log('PASS update notice: absent when versions match, shown above the card when they differ, one button');
+  console.log('PASS update notice: nothing on the home screen, a dot on پروفایل and one row inside the card, and it stays gone once acknowledged');
 }
 
 Promise.all(pendingTests).catch((error) => {

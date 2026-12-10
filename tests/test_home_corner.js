@@ -5,6 +5,7 @@
    Everything else is gathered into one bright box, «گوشهٔ شهر», where each door
    keeps its own image and its own colour — never a gray list. */
 const fs = require('fs');
+const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
 
@@ -144,6 +145,33 @@ const queueFn = shellSrc.slice(shellSrc.indexOf('function dhBuildTickerQueue'),
   shellSrc.indexOf('function stopFardiyatTicker'));
 assert.ok(/window\.DH_QUOTES[\s\S]*out\.push\(escape\(q\)\)/.test(queueFn),
   'each daily quote is pushed into the rotating queue');
+
+/* 5b) the photographs must not carry their own text ----------------------- */
+
+/* The four feature images once had a Persian title and a second line baked into
+ * the JPEG near the bottom. The tile then drew its own caption over them: two
+ * different texts on top of each other, which is exactly the doubled,
+ * half-clipped label in the report.
+ *
+ * A photograph is a picture, not a label. The check is a fingerprint, not an
+ * image decode: these four files are already flat in their bottom band, so any
+ * new version that draws text there has a different digest and fails here.
+ * Regenerating them without text is the only correct way to update this list.
+ */
+const FEATURE_FINGERPRINTS = {
+  'spark-feature.jpg': '1e688c8f7f34',
+  'stories-feature.jpg': '56433ff6f7ef',
+  'wisdom-feature.jpg': '55934b3f42e7',
+  'parents-feature.jpg': '44c731c52cd8'
+};
+{
+  const crypto = require('crypto');
+  for (const [file, expected] of Object.entries(FEATURE_FINGERPRINTS)) {
+    const digest = crypto.createHash('md5').update(fs.readFileSync(path.join('docs', file))).digest('hex').slice(0, 12);
+    assert.strictEqual(digest, expected,
+      file + ' changed: verify its bottom band is still free of baked-in text before updating this fingerprint');
+  }
+}
 
 /* 6) the official Sanjesh link survives, inside the corner ------------------ */
 assert.ok(sanjeshLinkPos > cornerPos, 'the official link lives inside the corner box');

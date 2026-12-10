@@ -5,7 +5,15 @@
  * version this copy of the app was built from (docs/sw.js CACHE).
  *
  * Equal versions  -> nothing is created at all. Not hidden: not built.
- * Different       -> one line above the profile card, plus one button.
+ * Different       -> a dot on the پروفایل tab, and one row inside the profile
+ *                    card. Never on the home screen: an update is news about
+ *                    the app, and the home screen is where a student decides
+ *                    what to do next.
+ *
+ * Acknowledged    -> pressing the button, or dismissing the row, records the
+ *                    published version on this device. The notice then stays
+ *                    gone even if the update could not be applied - a banner
+ *                    that cannot remove itself is worse than no banner.
  *
  * The button clears this origin's caches and this origin's service worker
  * registration, then reloads once. It deliberately does not touch localStorage,
@@ -18,6 +26,10 @@
   var RELEASE_URL = 'app_release.json';
   var NOTICE_ID = 'dh-update-notice';
   var STAMP_KEY = 'dh_release_version_v1';
+
+  var ACK_KEY = 'dh_update_seen_cache_v1';
+  var BADGE_ID = 'dh-update-tab-dot';
+  var PROFILE_ROW_ID = 'dh-update-profile-row';
 
   var TITLE = 'نسخهٔ تازه‌ای از سامانه آماده است. برای دیدن اصلاحات، یک بار به‌روزرسانی کنید.';
   var BUTTON = 'به‌روزرسانی';
@@ -73,11 +85,111 @@
     return pendingRelease;
   }
 
+  function acknowledged() {
+    try { return global.localStorage.getItem(ACK_KEY) === String(pending().current || ''); }
+    catch (_) { return false; }
+  }
+
+  function acknowledge() {
+    try { global.localStorage.setItem(ACK_KEY, String(pending().current || '')); } catch (_) {}
+    removeNotice();
+    removeTabDot();
+    removeProfileRow();
+  }
+
   function isDifferent() {
     var p = pending();
     // Without a published value there is nothing to compare, so nothing to say.
     if (!p.current || !p.built) return false;
-    return p.current !== p.built;
+    if (p.current === p.built) return false;
+    // Already dealt with on this device: stop asking.
+    return !acknowledged();
+  }
+
+  function removeNotice() {
+    var node = document.getElementById(NOTICE_ID);
+    if (node && node.parentNode) node.parentNode.removeChild(node);
+  }
+
+  /* The dot is attached to the profile tab's own slot, so the tab's own
+   * click handler keeps working. Falling back to the button keeps the dot
+   * visible if a future tab bar drops the slot. */
+  function profileTab() {
+    var slot = document.getElementById('dh-update-slot');
+    if (slot) return slot;
+    var nav = document.getElementById('dh-tabbar');
+    if (!nav || typeof nav.querySelector !== 'function') return null;
+    return nav.querySelector('button[data-tab="profile"]');
+  }
+
+  /* A dot on the tab, the same language the signup badge speaks: the tab is
+   * where a reader looks for news about the app, not the home screen. */
+  function removeTabDot() {
+    var dot = document.getElementById(BADGE_ID);
+    if (dot && dot.parentNode) dot.parentNode.removeChild(dot);
+  }
+
+  function paintTabDot() {
+    if (!isDifferent()) { removeTabDot(); return; }
+    var tab = profileTab();
+    if (!tab) return;
+    var dot = document.getElementById(BADGE_ID);
+    if (dot && dot.parentNode === tab) return;
+    removeTabDot();
+    dot = document.createElement('span');
+    dot.id = BADGE_ID;
+    dot.className = 'dh-tab-dot';
+    dot.setAttribute('aria-label', 'نسخهٔ تازه آماده است');
+    tab.appendChild(dot);
+  }
+
+  function removeProfileRow() {
+    var row = document.getElementById(PROFILE_ROW_ID);
+    if (row && row.parentNode) row.parentNode.removeChild(row);
+  }
+
+  /* The row lives inside the profile card, beside the signup line, so an update
+   * reads as news about the account - not as a step of the journey. */
+  function paintProfileRow() {
+    var app = document.getElementById('app');
+    var wrap = app && app.querySelector ? app.querySelector('.dh-home-wrap') : null;
+    if (!wrap) return;
+    if (!isDifferent()) { removeProfileRow(); return; }
+    if (document.getElementById(PROFILE_ROW_ID)) return;
+    var host = card(wrap);
+    if (!host) return;
+    var row = document.createElement('div');
+    row.id = PROFILE_ROW_ID;
+    row.className = 'dh-update-row';
+    row.setAttribute('role', 'status');
+
+    var text = document.createElement('p');
+    text.className = 'dh-update-row-text';
+    text.textContent = inContainer() ? CONTAINER_TITLE : 'نسخهٔ تازه‌ای از سامانه آماده است.';
+    row.appendChild(text);
+
+    if (!inContainer()) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'dh-update-row-btn';
+      button.textContent = BUTTON;
+      button.onclick = function (event) {
+        if (event) { try { event.preventDefault(); } catch (_) {} }
+        if (button.disabled) return;
+        button.disabled = true;
+        button.textContent = 'در حال به‌روزرسانی…';
+        acknowledge();   // gone from the screen even if navigation is blocked
+        update(button);
+      };
+      row.appendChild(button);
+    } else {
+      var hint = document.createElement('p');
+      hint.className = 'dh-update-row-fine';
+      hint.textContent = CONTAINER_FINE;
+      row.appendChild(hint);
+    }
+
+    host.parentNode.insertBefore(row, host.nextSibling);
   }
 
   // The visual profile card, whatever renders it: shell.js writes a .card,
@@ -201,6 +313,7 @@
 
   function update(button) {
     try {
+      acknowledge();
       clearAppStorageAndReload(button);
     } catch (_) {
       try { global.location.reload(); } catch (_) {}
@@ -212,20 +325,22 @@
     var wrap = app && app.querySelector ? app.querySelector('.dh-home-wrap') : null;
     if (!wrap) return;
 
-    var existing = document.getElementById(NOTICE_ID);
     if (!isDifferent()) {
-      // Equal versions: the message is not created. If one is on screen from a
-      // previous render, it is removed rather than left to go stale.
-      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      // Nothing new, or already acknowledged: nothing may remain on screen.
+      removeNotice();
+      removeTabDot();
+      removeProfileRow();
       return;
     }
-    if (existing) return;
 
-    var host = card(wrap);
-    if (!host || !host.parentNode) return;
-    // Above the card, never inside it: the card is rebuilt by other scripts and
-    // would take an injected child with it.
-    host.parentNode.insertBefore(makeNotice(), host);
+    // The home screen never carries this message. It belongs to پروفایل.
+    paintTabDot();
+    if (document.documentElement && document.documentElement.classList &&
+        document.documentElement.classList.contains('dh-on-profile')) {
+      paintProfileRow();
+    } else {
+      removeProfileRow();
+    }
     try { sessionStorage.setItem(STAMP_KEY, pending().version || ''); } catch (_) {}
   }
 
