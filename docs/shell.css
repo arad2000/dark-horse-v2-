@@ -3735,33 +3735,10 @@ html, body {
   object-fit: contain;
   opacity: 0.62;
 }
-.dh-corner-flat-label {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  width: 100%;
-  padding: 0 6px 14px;
-  text-align: center;
-}
-.dh-corner-flat-label strong {
-  font-size: 0.8rem;
-  font-weight: 800;
-  color: #fdf7ea;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-.dh-corner-flat-note {
-  font-size: 0.62rem;
-  color: rgba(253, 247, 234, 0.6);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
+/* A flat tile (راهنما، اطلاعیه‌ها) keeps its mark small and high, and its one
+   title on the same strip every other tile uses. */
+.dh-corner-media-flat {
+  padding-top: 18px;
 }
 
 /* The caption: one short dark strip under the title, nothing else. */
@@ -3771,12 +3748,30 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 1px;
+  align-items: center;
+  gap: 0;
   min-width: 0;
-  max-height: 54px;
+  max-height: 46px;
   overflow: hidden;
-  padding: 12px 8px 8px;
-  background: linear-gradient(180deg, rgba(6, 7, 12, 0) 0%, rgba(6, 7, 12, 0.72) 45%, rgba(6, 7, 12, 0.86) 100%);
+  padding: 14px 8px 9px;
+  background: linear-gradient(180deg, rgba(6, 7, 12, 0) 0%, rgba(6, 7, 12, 0.74) 48%, rgba(6, 7, 12, 0.9) 100%);
+}
+
+/* One big title. The tile carries nothing else: no sub-line, no badge, no
+   count. The artwork behind it may already print its own words, so every line
+   we add is one more thing to collide with. */
+.dh-corner-door-title {
+  display: block;
+  width: 100%;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  font-weight: 900;
+  color: #fff6e2;
+  text-align: center;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dh-corner-door-t strong {
   font-size: 0.82rem;
@@ -3786,17 +3781,10 @@ html, body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* One label, one note. The old markup could stack a sub AND a pill under the
-   title inside a 46px box; the third line was clipped mid-glyph, which is the
-   doubled/blurred text that showed over the photographs. */
-.dh-corner-door-note {
-  font-size: 0.61rem;
-  line-height: 1.35;
-  color: rgba(253, 247, 234, 0.66);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
+/* A title-only tile centres its single line; nothing else may sit in the strip. */
+.dh-corner-door.has-title-only,
+.dh-corner-link.has-title-only {
+  justify-content: flex-end;
 }
 
 /* ============================================================

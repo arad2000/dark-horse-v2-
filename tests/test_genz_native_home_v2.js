@@ -299,7 +299,10 @@ assert.ok(!homeMarkup.includes('تعاملی و بدون نمره'), 'تعامل
 /* Verify Requirement 3: Live Spark Teaser & 6 Worlds removed; Original Deep Modules live & interactive */
 assert.ok(!homeMarkup.includes('dh-live-spark-peek'), 'Live spark teaser card must be completely removed');
 assert.ok(!homeMarkup.includes('dh-worlds-strip'), '6 Worlds strip must be completely removed');
-assert.ok(homeMarkup.includes('روایت امروز:'), 'Stories tile displays live story preview');
+/* The corner tiles now carry one big title and nothing else: a live preview
+ * line was a second label stacked on artwork that already prints words. */
+assert.ok(/class="dh-corner-door-title">داستان‌ها</.test(homeMarkup), 'the Stories tile is named by its title alone');
+assert.ok(!homeMarkup.includes('روایت امروز: ' + 'سوزان'), 'no live preview line is stacked under the title');
 
 /* Verify Requirement 4 & 5: Exact Vertical Ordering on Home:
    Regal Header -> Hero (سفر اکتشافی) -> Sanjesh IMMEDIATELY below Hero -> Daily Wisdom ('پیام روزانه') -> Deep Modules */

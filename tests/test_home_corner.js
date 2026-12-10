@@ -66,8 +66,8 @@ assert.ok(!/پنج در|شش در|درِ دیگر|وقت خواستی/.test(corn
 const doors = [...cornerBlock.matchAll(/class="dh-corner-door dh-corner-([a-z]+)/g)].map(m => m[1]);
 assert.deepEqual(doors, ['spark', 'stories', 'wisdom', 'parents', 'guide'],
   'exactly five module doors, none dropped');
-assert.ok(/class="dh-sanjesh-box dh-sanjesh-line dh-corner-link is-flat"/.test(cornerBlock),
-  'the official Sanjesh link is the sixth tile inside the corner, shaped like the other flat tile');
+assert.ok(/class="dh-sanjesh-box dh-sanjesh-line dh-corner-link is-flat has-title-only"/.test(cornerBlock),
+  'the official Sanjesh link is the sixth tile, shaped like the other title-only tiles');
 
 /* 4) every door keeps its own image and its own colour ---------------------- */
 const doorIds = ['dh-open-spark', 'dh-open-stories', 'dh-open-poems', 'dh-open-parents', 'dh-open-guide'];
@@ -104,22 +104,42 @@ assert.ok(/\.dh-corner-door,\n\.dh-corner-link \{[\s\S]*?height: 100%;[\s\S]*?mi
 assert.ok(!/min-height: 104px/.test(css), 'the old drifting min-height is gone');
 assert.ok(/\.dh-corner-media img \{[\s\S]*?filter: brightness\(1\.16\)/.test(css),
   'pictures are a little brighter so the scene shows');
-assert.ok(/\.dh-corner-door-t \{[\s\S]*?max-height: 54px;[\s\S]*?overflow: hidden;/.test(css),
+assert.ok(/\.dh-corner-door-t \{[\s\S]*?max-height: 46px;[\s\S]*?overflow: hidden;/.test(css),
   'the dark strip is short and cannot cover the whole picture');
 assert.ok(/\.dh-corner-door-t \{[\s\S]*?justify-content: flex-end;/.test(css),
   'the caption sits at the bottom of its strip, so no line is clipped through the middle of a glyph');
 
-/* One label per tile. A photo door names itself and adds at most one short
-   note; the old markup could stack sub AND pill inside a 46px strip, which is
-   exactly how the text ended up doubled and unreadable over the picture. */
-assert.ok(!/dh-corner-door-sub/.test(shellSrc), 'no third caption line exists any more');
-assert.ok(!/dh-corner-door-pill/.test(shellSrc), 'no pill stacked under the note');
-assert.ok(/class="dh-corner-door-note"/.test(shellSrc) || /dh-corner-door-note/.test(shellSrc),
-  'the photo caption carries a single note line');
+/* ONE title per tile, and nothing else. Two lines were already too many over
+ * artwork that prints its own words; three was unreadable. */
+assert.ok(!/dh-corner-door-sub/.test(shellSrc), 'no sub-line exists any more');
+assert.ok(!/dh-corner-door-pill/.test(shellSrc), 'no pill exists any more');
+assert.ok(!/dh-corner-door-note/.test(shellSrc), 'no note line exists any more');
+assert.ok(!/dh-corner-flat-note/.test(shellSrc), 'no note line on flat tiles either');
+assert.ok(!/dh-corner-flat-label/.test(shellSrc), 'a flat tile uses the same single-title strip');
 
-/* A flat door is centred, not a photo card with an empty caption strip. */
-assert.ok(/\.dh-corner-flat-label \{[\s\S]*?align-items: center;/.test(css),
-  'the flat tile label is centred');
+/* Every tile carries exactly one title element. */
+/* The five doors share one markup function, so the source has one literal; the
+ * Sanjesh tile is a second. Rendered, that is exactly six titles. */
+const titleLiterals = (shellSrc.match(/class="dh-corner-door-title"/g) || []).length;
+assert.strictEqual(titleLiterals, 2, 'the door helper and the Sanjesh tile each emit one title');
+const doorsRendered = (cornerBlock.match(/class="dh-corner-door dh-corner-[a-z]+ (is-photo|is-flat) has-title-only"/g) || []).length;
+assert.strictEqual(doorsRendered, 5, 'five doors, each title-only');
+assert.ok(/dh-corner-link is-flat has-title-only/.test(cornerBlock), 'the sixth tile is title-only too');
+/* Each rendered door has exactly one <strong>, and it is the title. The Sanjesh
+ * tile is the sixth and sits just outside this slice. */
+const strongs = (cornerBlock.match(/<strong/g) || []).length;
+assert.strictEqual(strongs, 5, 'five rendered door titles, one each, no other bold text');
+for (const id of ['dh-open-spark', 'dh-open-stories', 'dh-open-poems', 'dh-open-parents', 'dh-open-guide']) {
+  const at = cornerBlock.indexOf('id="' + id + '"');
+  const segment = cornerBlock.slice(at, cornerBlock.indexOf('</button>', at));
+  assert.strictEqual((segment.match(/<strong/g) || []).length, 1, 'one title in ' + id);
+  assert.strictEqual((segment.match(/<span class="dh-corner-(door|flat)-(sub|note|pill)/g) || []).length, 0,
+    'no second label in ' + id);
+}
+
+/* The title is the big element: at least 0.9rem and weight 900. */
+assert.ok(/\.dh-corner-door-title \{[\s\S]*?font-size: 0\.95rem;[\s\S]*?font-weight: 900;/.test(css),
+  'the remaining title is the largest text on the tile');
 
 /* No empty or pointless emoji in a tile label: a missing glyph renders as a
    box in the app font, which reads as a broken icon. */
