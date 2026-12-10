@@ -213,7 +213,7 @@ const appSource = fs.readFileSync(path.join(root, 'docs', 'app.js'), 'utf8');
 
 assert.match(
   indexSource,
-  /href="shell\.css\?v=75&ux=phase4-live-v2(&r=\d+)?" media="print"/,
+  /href="shell\.css\?v=76&ux=phase4-live-v2(&r=\d+)?" media="print"/,
   'docs/index.html must cache-bust shell.css for visual polish'
 );
 assert.match(

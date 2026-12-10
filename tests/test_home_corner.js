@@ -60,7 +60,7 @@ assert.ok(cornerPos > sanjeshPos, 'گوشهٔ شهر sits below the two first-sc
 assert.ok(markup.includes('dh-corner-title') && markup.includes('گوشهٔ شهر'), 'the box is named');
 assert.ok(!markup.includes('dh-corner-sub'), 'the sentence under گوشهٔ شهر is removed');
 const cornerBlock = markup.slice(cornerPos, sanjeshLinkPos);
-const doors = [...cornerBlock.matchAll(/class="dh-corner-door dh-corner-([a-z]+)"/g)].map(m => m[1]);
+const doors = [...cornerBlock.matchAll(/class="dh-corner-door dh-corner-([a-z]+)/g)].map(m => m[1]);
 assert.deepEqual(doors, ['spark', 'stories', 'wisdom', 'parents', 'guide'],
   'exactly five module doors, none dropped');
 assert.ok(/class="dh-sanjesh-box dh-sanjesh-line dh-corner-link"/.test(cornerBlock),
@@ -72,49 +72,48 @@ for (const id of doorIds) {
   assert.ok(cornerBlock.includes('id="' + id + '"'), 'door exists: ' + id);
   assert.equal(typeof nodes[id].onclick, 'function', 'door is wired: ' + id);
 }
-for (const tone of doors) {
-  const rule = new RegExp('\\.dh-corner-' + tone + '\\s*\\{[^}]*--door-a');
-  assert.ok(rule.test(css), 'each door has its own colour: ' + tone);
-}
-/* Five doors carry a photograph; the guide door carries the compass icon. */
-const images = [...cornerBlock.matchAll(/<span class="dh-mk2-feat"><img src="([^"]+)"/g)].map(m => m[1]);
-assert.equal(images.length, 4, 'four photographic doors (راهنما carries the compass)');
-assert.equal(new Set(images).size, 4, 'the four module doors keep four different pictures');
+/* No door carries a colour of its own any more: the picture is the colour. */
+assert.ok(!/--door-a|--door-b/.test(css), 'no per-door colour variables remain');
+assert.ok(!/\.dh-corner-(spark|stories|wisdom|parents|guide|daily)\s*\{/.test(css),
+  'no per-door background rule remains');
+/* Four photographic doors plus the flat guide door. Every picture runs edge to
+   edge; the caption is a short dark strip, not a coloured panel. */
+const images = [...cornerBlock.matchAll(/class="dh-corner-media"><img src="([^"]+)"/g)].map(m => m[1]);
+assert.equal(images.length, 4, 'four photographic doors');
+assert.equal(new Set(images).size, 4, 'the four doors keep four different pictures');
 for (const file of ['spark-feature.jpg', 'stories-feature.jpg', 'wisdom-feature.jpg', 'parents-feature.jpg']) {
   assert.ok(images.some(src => src.includes(file)), 'door keeps its picture: ' + file);
 }
-assert.ok(/dh-open-guide[\s\S]*?ico-compass\.svg/.test(cornerBlock), 'the guide door keeps its compass');
+assert.ok(/dh-open-guide[\s\S]*?dh-corner-media-flat[\s\S]*?ico-compass\.svg/.test(cornerBlock),
+  'راهنما has no photograph: flat dark media only');
+assert.ok(/\.dh-corner-media \{[^}]*position: absolute;[^}]*inset: 0;/.test(css),
+  'each picture is pinned edge to edge on its card');
+assert.ok(/\.dh-corner-door-t \{[^}]*background: linear-gradient\(180deg, rgba\(6, 7, 12, 0\)/.test(css),
+  'the caption sits on a short dark fade, not a solid colour panel');
+assert.ok(/\.dh-corner-media-flat \{[^}]*background: #101219;/.test(css),
+  'the guide card stays dark and takes no tint');
 
 /* 5) the old gray list is gone, and nothing was deleted --------------------- */
 assert.ok(!/class="dh-mk2-row/.test(markup), 'no full-width gray row on home any more');
 assert.ok(!/class="dh-mk2-duo"/.test(markup), 'no two-up gray tile grid on home any more');
 assert.equal((markup.match(/dh-corner-grid/g) || []).length, 1,
   'one corner grid, not a second list beside it');
-/* پیام روزانه is a full card again, in its own box, directly under Sanjesh —
-   the position it had before, and the one place it appears. */
-assert.ok(markup.includes('id="dh-daily-wisdom"'), 'the daily card is back on the page');
-assert.ok(markup.includes('class="dh-daily-box"'), 'the card sits in its own box');
-const dailyPos = markup.indexOf('id="dh-daily-wisdom"');
-const sanjeshEnd = markup.indexOf('class="dh-mk2-more');
-assert.ok(dailyPos > sanjeshPos && dailyPos < sanjeshEnd,
-  'the daily box sits below the Sanjesh box, above گوشهٔ شهر');
-assert.ok(!markup.includes('dh-today-line'), 'the one-line teaser is gone');
-assert.ok(!markup.includes('dh-daily-door'), 'there is no second entrance in the corner');
-assert.ok(!markup.includes('dh-daily-sheet'), 'no overlay: the card is inline');
-const dailyBox = markup.slice(markup.indexOf('class="dh-daily-box"'), markup.indexOf('class="dh-mk2-more'));
-for (const keep of ['id="dh-daily-wisdom"', 'id="dh-daily-text"', 'id="dh-daily-by"',
-  'id="dh-next-quote"', 'id="dh-like-quote"', 'id="dh-copy-quote"',
-  'پیام بعدی', '♡ پسندیدم', 'اشتراک']) {
-  assert.ok(dailyBox.includes(keep), 'the daily box keeps the card part: ' + keep);
-}
-assert.equal(typeof nodes['dh-next-quote'].onclick, 'function', 'next is wired');
-assert.equal(typeof nodes['dh-like-quote'].onclick, 'function', 'like is wired');
-assert.equal(typeof nodes['dh-copy-quote'].onclick, 'function', 'share is wired');
+/* پیام روزانه no longer has a card or a sheet on the page: its texts live in
+   the rotating line at the top, which is fed from the same source. */
+assert.ok(!markup.includes('id="dh-daily-wisdom"'), 'no daily card on the page');
+assert.ok(!markup.includes('dh-daily-sheet'), 'no daily sheet on the page');
+assert.ok(!markup.includes('id="dh-today-line"'), 'no one-line teaser either');
+assert.ok(shellSrc.includes('window.DH_QUOTES'), 'the quote texts feed the rotating line');
+/* The queue itself must carry them: a later cleanup must not empty it again. */
+const queueFn = shellSrc.slice(shellSrc.indexOf('function dhBuildTickerQueue'),
+  shellSrc.indexOf('function stopFardiyatTicker'));
+assert.ok(/window\.DH_QUOTES[\s\S]*out\.push\(escape\(q\)\)/.test(queueFn),
+  'each daily quote is pushed into the rotating queue');
 
 /* 6) the official Sanjesh link survives, inside the corner ------------------ */
 assert.ok(sanjeshLinkPos > cornerPos, 'the official link lives inside the corner box');
 assert.ok(markup.includes('href="https://www.sanjesh.org"'), 'the official Sanjesh link is kept');
 
 console.log('PASS home corners: two first-screen choices, Sanjesh neutral below the journey, '
-  + 'the full daily card in its own box under Sanjesh, گوشهٔ شهر with five doors'
-  + ' plus the official Sanjesh link inside it, nothing removed');
+  + 'گوشهٔ شهر with five doors — pictures edge to edge, dark caption strip, no colour,'
+  + ' flat guide card, official Sanjesh link inside the box, quotes in the ticker');

@@ -310,29 +310,25 @@ const dailyPos = homeMarkup.indexOf('id="dh-daily-wisdom"');
 const morePos = homeMarkup.indexOf('class="dh-mk2-more');
 assert.ok(regalPos >= 0 && heroPos > regalPos, 'Hero sits directly under Regal Brand Crest');
 assert.ok(sanjeshPos > heroPos, 'Sanjesh MUST sit immediately below Hero (سفر اکتشافی)');
-assert.ok(dailyPos > sanjeshPos, 'پیام روزانه sits below the Sanjesh box, in its own box');
+assert.equal(dailyPos, -1, 'پیام روزانه no longer has a card on the page');
 /* First screen: two choices only — the journey (gold) and Sanjesh (neutral).
    Everything else is gathered into one bright box, «گوشهٔ شهر», below them.
    The daily message keeps its own card AND gains a door inside that box. */
 const cornerPos = homeMarkup.indexOf('dh-corner');
 assert.ok(cornerPos > dailyPos, 'گوشهٔ شهر sits below the daily box');
 assert.ok(cornerPos > sanjeshPos, 'Sanjesh stays directly under the journey card, before the corner');
-assert.ok(homeMarkup.includes('class="dh-daily-box"'), 'پیام روزانه is a full card in its own box');
+assert.ok(!homeMarkup.includes('dh-daily-box'), 'پیام روزانه has no card of its own any more');
+assert.ok(homeMarkup.includes('id="dh-fardiyat-ticker-text"'), 'the rotating line is still there');
 assert.ok(!homeMarkup.includes('dh-daily-door'), 'there is no second entrance to پیام روزانه');
 assert.ok(homeMarkup.includes('dh-corner-link'), 'the official Sanjesh link is a tile inside گوشهٔ شهر');
 assert.ok(!homeMarkup.includes('dh-corner-sub'), 'the sentence under گوشهٔ شهر is gone');
 
-/* Verify Daily Wisdom interactivity — the card is inline again */
-assert.ok(idMap.has('dh-next-quote'), 'the daily card is inline, with its buttons');
-const beforeNext = idMap.get('dh-daily-text').textContent;
-idMap.get('dh-next-quote').onclick();
-const afterNext = idMap.get('dh-daily-text').textContent;
-assert.ok(afterNext.length > 5 && afterNext !== beforeNext,
-  'Next button cycles Daily Wisdom smoothly');
-idMap.get('dh-like-quote').onclick();
-assert.ok(idMap.get('dh-like-quote').textContent.includes('پسندیده شد'),
-  'Bookmarking Daily Wisdom updates state immediately');
-assert.equal(idMap.has('dh-daily-sheet'), false, 'there is no overlay for پیام روزانه');
+/* Verify Daily Wisdom: the quote texts now live in the rotating line, so the
+   ticker must keep advancing and must be fed from DH_QUOTES. */
+assert.ok(shellJs.includes('window.DH_QUOTES && window.DH_QUOTES.length'),
+  'the ticker reads the quote list');
+assert.equal(idMap.has('dh-next-quote'), false, 'no daily card buttons remain');
+assert.equal(idMap.has('dh-daily-sheet'), false, 'no daily sheet remains');
 
 /* Verify Interactive Sub-Views (Stories, Poems, Parents, System Guide) + Back return to Home */
 idMap.get('dh-open-stories').onclick();
@@ -365,10 +361,12 @@ const indexBytes = Buffer.byteLength(indexHtml, 'utf8');
 assert.ok(indexBytes < 20000, `docs/index.html must remain compact (<20KB, actual=${indexBytes}B)`);
 
 (async () => {
-  idMap.get('dh-copy-quote').onclick();
-  await Promise.resolve();
-  assert.ok(copiedClipboard.includes('https://asbe-siah.ir/'), 'Daily Wisdom share button copies formatted quote');
-  console.log('Regal Luxury Home + Immediate Sanjesh + Daily Wisdom + Interactive Original Modules E2E: PASS');
+  /* The daily card (and its share button) is gone; the quote texts ride the
+     rotating line at the top instead. */
+  assert.equal(idMap.has('dh-copy-quote'), false, 'no daily share button remains');
+  assert.ok(/\.dh-corner-media \{[^}]*inset: 0;/.test(shellCss),
+    'door pictures run edge to edge');
+  console.log('Regal Luxury Home + Immediate Sanjesh + Quotes in Ticker + Interactive Original Modules E2E: PASS');
 })().catch(err => {
   console.error(err);
   process.exit(1);

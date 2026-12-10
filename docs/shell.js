@@ -423,6 +423,18 @@
         if (d) out.push(d);
       }
     }
+    /* پیام‌های روزانه: متن‌شان همان‌جاست که خوانده می‌شوند — نوار چرخان بالای
+       صفحه. کارت جداگانه‌شان برداشته شد، پس جمله‌ها نباید گم شوند. */
+    var quotes = (window.DH_QUOTES && window.DH_QUOTES.length) ? window.DH_QUOTES : [];
+    for (i = 0; i < quotes.length; i++) {
+      var q = quotes[i] && String(quotes[i].t || '').trim();
+      if (!q) continue;
+      out.push(escape(q));
+      if ((i + 1) % 3 === 0) {
+        var dq = dhTickerJalaliDateLine();
+        if (dq) out.push(dq);
+      }
+    }
     return out;
   }
 
@@ -665,9 +677,22 @@
      * colour: this is the one place on the page allowed to be bright, because
      * nothing here is a decision and nothing here competes with the journey.
      */
+    /**
+     * One door of «گوشهٔ شهر».
+     *
+     * A door with a photograph carries no colour of its own: the picture runs
+     * edge to edge and the caption sits on a short dark strip at the bottom.
+     * A door without a photograph (راهنما) stays dark, flat, and takes no tint.
+     */
     function cornerDoor(id, tone, image, icon, title, sub, pill) {
-      return '<button type="button" class="dh-corner-door dh-corner-' + tone + '" id="' + id + '">' +
-        (image ? feat(image) : ico(icon)) +
+      var hasImage = Boolean(image);
+      var media = hasImage
+        ? '<span class="dh-corner-media"><img src="' + base + image + '" alt="" loading="lazy" decoding="async"></span>'
+        : '<span class="dh-corner-media dh-corner-media-flat">' +
+            '<img src="' + base + icon + '" alt="" width="26" height="26" decoding="async"></span>';
+      return '<button type="button" class="dh-corner-door dh-corner-' + tone +
+          (hasImage ? ' is-photo' : ' is-flat') + '" id="' + id + '">' +
+        media +
         '<span class="dh-corner-door-t">' +
           '<strong>' + title + '</strong>' +
           '<span class="dh-corner-door-sub">' + sub + '</span>' +
@@ -761,29 +786,6 @@
           '</div>' +
         '</section>' +
 
-        /* ۴. پیام روزانه — کارت کامل، در کادر جداگانهٔ خودش، زیر باکس سنجش.
-           متن و سه دکمه همان‌اند که بودند؛ فقط جای کارت عوض شده است. */
-        '<section class="dh-daily-box" aria-label="پیام روزانه">' +
-          '<section class="dh-mk2-quote dh-daily-wisdom" id="dh-daily-wisdom" aria-label="پیام روزانه">' +
-            '<div class="dh-mk2-quote-top">' +
-              ico('ico-quill.svg') +
-              '<span class="dh-mk2-quote-label">پیام روزانه</span>' +
-              (dateLabel ? '<span class="dh-daily-date">' + escape(dateLabel) + '</span>' : '') +
-              '<span class="dh-daily-dots" id="dh-daily-dots">' + buildDotsHtml(curQIdx) + '</span>' +
-            '</div>' +
-            '<div class="dh-daily-text-wrap" id="dh-daily-wrap">' +
-              '<p class="dh-mk2-quote-text" id="dh-daily-text">' + escape(quote.t) + '</p>' +
-              '<div class="dh-mk2-quote-by" id="dh-daily-by">— ' + escape(quote.tag) + '</div>' +
-            '</div>' +
-            '<div class="dh-mk2-quote-foot">' +
-              '<div class="dh-daily-actions">' +
-                '<button type="button" class="dh-quote-share-btn" id="dh-next-quote" aria-label="پیام بعدی">پیام بعدی ↻</button>' +
-                '<button type="button" class="dh-quote-share-btn' + (isQuoteSaved ? ' is-saved' : '') + '" id="dh-like-quote">' + (isQuoteSaved ? '♥ پسندیده شد' : '♡ پسندیدم') + '</button>' +
-                '<button type="button" class="dh-quote-share-btn" id="dh-copy-quote">اشتراک ↗</button>' +
-              '</div>' +
-            '</div></section>' +
-        '</section>' +
-
         /* ۵. گوشهٔ شهر — شش در، هر کدام عکس و رنگ خودش، در یک جعبهٔ روشن */
         '<section class="dh-mk2-more dh-corner" aria-labelledby="dh-corner-title">' +
           '<div class="dh-corner-head">' +
@@ -799,8 +801,8 @@
              رنگ خودش — نه یک خط کوچک بیرون جعبه. */
           '<a class="dh-sanjesh-box dh-sanjesh-line dh-corner-link" id="dh-sanjesh-box"' +
             ' href="https://www.sanjesh.org" target="_blank" rel="noopener noreferrer">' +
-            '<span class="dh-mk2-orb dh-corner-link-icon">' +
-              '<img src="' + base + 'ico-compass.svg" alt="" width="24" height="24" decoding="async">' +
+            '<span class="dh-corner-media dh-corner-media-flat">' +
+              '<img src="' + base + 'ico-compass.svg" alt="" width="26" height="26" decoding="async">' +
             '</span>' +
             '<span class="dh-corner-door-t">' +
               '<strong>اطلاعیه‌ها</strong>' +
