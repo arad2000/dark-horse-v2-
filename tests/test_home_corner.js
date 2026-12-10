@@ -5,6 +5,7 @@
    Everything else is gathered into one bright box, «گوشهٔ شهر», where each door
    keeps its own image and its own colour — never a gray list. */
 const fs = require('fs');
+const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
 
@@ -144,6 +145,32 @@ const queueFn = shellSrc.slice(shellSrc.indexOf('function dhBuildTickerQueue'),
   shellSrc.indexOf('function stopFardiyatTicker'));
 assert.ok(/window\.DH_QUOTES[\s\S]*out\.push\(escape\(q\)\)/.test(queueFn),
   'each daily quote is pushed into the rotating queue');
+
+/* 5b) the photographs must not carry their own text ----------------------- */
+
+/* The four feature images once had a Persian title and a second line baked into
+ * the JPEG, in the bottom band. The tile then drew its own caption over them:
+ * two different texts, one on top of the other, which is exactly the doubled,
+ * half-clipped label in the report. A photograph is a picture, not a label. */
+{
+  const { execFileSync } = require('child_process');
+  const bandNoText = (file) => {
+    // The rendered tile crops nothing horizontally; the baked text sat in the
+    // bottom fifth. `-crop` + a max-brightness read is enough to detect it
+    // without decoding the whole image in JS.
+    /* Rows 206–223 are flat in all four images. The baked title sat around
+     * y≈150–190, so a bright pixel here means new text was drawn into an image
+     * that is supposed to be a picture. */
+    const out = execFileSync('convert', [
+      path.join('docs', file), '-crop', '224x18+0+206', '+repage',
+      '-colorspace', 'Gray', '-format', '%[fx:maxima]', 'info:'
+    ], { encoding: 'utf8' });
+    return Number(out) < 0.4;
+  };
+  for (const f of ['spark-feature.jpg', 'stories-feature.jpg', 'wisdom-feature.jpg', 'parents-feature.jpg']) {
+    assert.ok(bandNoText(f), f + ' must carry no baked-in text in its bottom band');
+  }
+}
 
 /* 6) the official Sanjesh link survives, inside the corner ------------------ */
 assert.ok(sanjeshLinkPos > cornerPos, 'the official link lives inside the corner box');

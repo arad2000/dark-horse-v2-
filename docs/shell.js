@@ -103,7 +103,7 @@
       '<button type="button" data-tab="home" aria-label="خانه"><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5z"/></svg></span><span class="lbl">خانه</span></button>' +
       '<button type="button" data-tab="journey" aria-label="سفر"><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="lbl">سفر</span></button>' +
       '<button type="button" data-tab="spark" aria-label="یهویی"><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg></span><span class="lbl">یهویی</span></button>' +
-      '<button type="button" data-tab="profile" aria-label="پروفایل"><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 19c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg></span><span class="lbl">پروفایل</span></button>';
+      '<button type="button" data-tab="profile" aria-label="پروفایل"><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 19c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg></span><span class="lbl">پروفایل</span><span class="dh-tab-slot" id="dh-update-slot" aria-hidden="true"></span></button>';
     if (!nav) {
       nav = document.createElement('nav');
       nav.id = 'dh-tabbar';
@@ -128,6 +128,17 @@
   function setActiveTab(tab) {
     if (tab === 'spark' && activeTab !== 'spark') sparkReturnTab = activeTab;
     activeTab = tab;
+    /* The profile tab is where news about the app belongs. App-wide helpers
+     * cannot see the tab bar (it is rebuilt on every render, and the shell is
+     * not a global), so the current tab is mirrored on <html> and read from
+     * there. Purely a signal: what is drawn still lives in the profile card. */
+    try {
+      var de = document.documentElement;
+      if (de && de.classList) {
+        de.classList.toggle('dh-on-profile', tab === 'profile');
+        de.classList.toggle('dh-on-home', tab === 'home');
+      }
+    } catch (eTab) {}
     document.querySelectorAll('#dh-tabbar button').forEach(function (b) {
       var selected = b.getAttribute('data-tab') === tab;
       b.classList.toggle('active', selected);

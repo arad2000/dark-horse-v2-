@@ -3798,3 +3798,60 @@ html, body {
   text-overflow: ellipsis;
   max-width: 100%;
 }
+
+/* ============================================================
+   به‌روزرسانی — یک نقطه روی تب پروفایل و یک ردیف داخل کارت پروفایل.
+   هرگز روی صفحهٔ اول: آنجا جای تصمیم دانش‌آموز است، نه جای سخن گفتن
+   اپ دربارهٔ خودش.
+   ============================================================ */
+.dh-tab-slot {
+  position: absolute;
+  top: 6px;
+  right: 50%;
+  transform: translateX(9px);
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+}
+.dh-tab-slot:empty { display: none; }
+.dh-tab-dot {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #f0c040;
+  box-shadow: 0 0 0 2px rgba(10, 10, 16, 0.95), 0 0 8px rgba(240, 192, 64, 0.65);
+}
+.dh-update-row {
+  margin: 10px 0 0;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(240, 192, 64, 0.28);
+  background: rgba(240, 192, 64, 0.06);
+  text-align: right;
+}
+.dh-update-row-text {
+  margin: 0;
+  color: #e9dcc0;
+  font-size: 0.82rem;
+  line-height: 1.75;
+}
+.dh-update-row-btn {
+  width: 100%;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  background: #f0c040;
+  color: #0a0a0f;
+}
+.dh-update-row-btn:disabled { opacity: 0.65; cursor: default; }
+.dh-update-row-fine {
+  margin: 7px 0 0;
+  color: #8f845f;
+  font-size: 0.7rem;
+  line-height: 1.7;
+}
