@@ -3717,18 +3717,51 @@ html, body {
   filter: brightness(1.16) saturate(1.04);
 }
 /* راهنما and the Sanjesh tile carry no photograph: flat dark, no new colour. */
+/* A flat door has no photograph, so it must not borrow a photo's anatomy: the
+   mark sits at the top on its own, and the label is centred below it. No dark
+   strip, no caption stacked over the middle of the card. */
 .dh-corner-media-flat {
+  position: absolute;
+  inset: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding-bottom: 40px;
+  padding-top: 16px;
   background: #14161f;
 }
 .dh-corner-media-flat img {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
-  opacity: 0.55;
+  opacity: 0.62;
+}
+.dh-corner-flat-label {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: 0 6px 14px;
+  text-align: center;
+}
+.dh-corner-flat-label strong {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #fdf7ea;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.dh-corner-flat-note {
+  font-size: 0.62rem;
+  color: rgba(253, 247, 234, 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 /* The caption: one short dark strip under the title, nothing else. */
@@ -3737,12 +3770,13 @@ html, body {
   z-index: 1;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   gap: 1px;
   min-width: 0;
-  max-height: 46px;
+  max-height: 54px;
   overflow: hidden;
-  padding: 10px 8px 7px;
-  background: linear-gradient(180deg, rgba(6, 7, 12, 0) 0%, rgba(6, 7, 12, 0.66) 55%, rgba(6, 7, 12, 0.8) 100%);
+  padding: 12px 8px 8px;
+  background: linear-gradient(180deg, rgba(6, 7, 12, 0) 0%, rgba(6, 7, 12, 0.72) 45%, rgba(6, 7, 12, 0.86) 100%);
 }
 .dh-corner-door-t strong {
   font-size: 0.82rem;
@@ -3752,12 +3786,15 @@ html, body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.dh-corner-door-sub,
-.dh-corner-door-pill {
-  font-size: 0.63rem;
-  line-height: 1.5;
-  color: rgba(253, 247, 234, 0.62);
+/* One label, one note. The old markup could stack a sub AND a pill under the
+   title inside a 46px box; the third line was clipped mid-glyph, which is the
+   doubled/blurred text that showed over the photographs. */
+.dh-corner-door-note {
+  font-size: 0.61rem;
+  line-height: 1.35;
+  color: rgba(253, 247, 234, 0.66);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 100%;
 }

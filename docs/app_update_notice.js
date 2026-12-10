@@ -23,6 +23,21 @@
   var BUTTON = 'به‌روزرسانی';
   var FINE_PRINT = 'اگر بعد از به‌روزرسانی هنوز تفاوتی ندیدید، اپ را یک بار حذف و دوباره نصب کنید.';
 
+  /* A WebView (the APK shell) serves the site from its own bundle. Clearing the
+   * page cache cannot replace that bundle, so an in-app button that claims to
+   * update is a lie. There the notice says what is true and offers nothing. */
+  var CONTAINER_TITLE = 'نسخهٔ تازه‌ای از سامانه منتشر شده است. این نسخهٔ درون برنامه با به‌روزرسانی صفحه عوض نمی‌شود؛ برای دیدن تغییرات، نسخهٔ تازهٔ برنامه را نصب کنید.';
+  var CONTAINER_FINE = 'باز کردن سایت در مرورگر، تازه‌ترین نسخه را نشان می‌دهد.';
+
+  function inContainer() {
+    try {
+      if (/\bwv\b/.test(String(navigator.userAgent || ''))) return true;       // Android WebView
+      if (global.navigator && global.navigator.standalone === true && !global.matchMedia) return true;
+      if (global.__DH_APP_CONTAINER__ === true) return true;                   // explicit APK flag
+    } catch (_) {}
+    return false;
+  }
+
   var builtCache = null;
   var pendingRelease = null;
 
@@ -86,13 +101,21 @@
   function makeNotice() {
     var box = document.createElement('div');
     box.id = NOTICE_ID;
-    box.className = 'dh-update-notice';
+    box.className = 'dh-update-notice' + (inContainer() ? ' dh-update-notice-static' : '');
     box.setAttribute('role', 'status');
 
     var text = document.createElement('p');
     text.className = 'dh-update-notice-text';
-    text.textContent = TITLE;
+    text.textContent = inContainer() ? CONTAINER_TITLE : TITLE;
     box.appendChild(text);
+
+    if (inContainer()) {
+      var note = document.createElement('p');
+      note.className = 'dh-update-notice-fine';
+      note.textContent = CONTAINER_FINE;
+      box.appendChild(note);
+      return box;
+    }
 
     var button = document.createElement('button');
     button.type = 'button';
@@ -116,6 +139,24 @@
     box.appendChild(fine);
 
     return box;
+  }
+
+  /* The only reliable way past a cached document: a URL the worker has never
+   * seen. Clearing the caches is not enough on its own, because the document
+   * itself may already be in the HTTP cache - that is what left readers on the
+   * old build with a button that looked like it had worked. */
+  function freshUrl() {
+    var url;
+    try {
+      url = new global.URL(global.location.href);
+    } catch (_) {
+      try {
+        url = new global.URL(String(global.location.href || 'https://asbe-siah.ir/'), 'https://asbe-siah.ir/');
+      } catch (_2) { return null; }
+    }
+    var now = String(Date.now());
+    var sep = String(url.search || '').indexOf('?') >= 0 ? '&' : '?';
+    return String(url.href || 'https://asbe-siah.ir/') + sep + 'dhv=' + now;
   }
 
   function clearAppStorageAndReload(button) {
@@ -144,7 +185,11 @@
       try {
         if (button) button.textContent = 'به‌روزرسانی شد';
       } catch (_) {}
-      try { global.location.reload(); } catch (_) {}
+      try {
+        global.location.assign(freshUrl());
+      } catch (_) {
+        try { global.location.reload(); } catch (_2) {}
+      }
     };
 
     // Never leave the reader stuck on a spinner if a promise never settles.

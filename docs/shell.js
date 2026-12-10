@@ -684,19 +684,39 @@
      * edge to edge and the caption sits on a short dark strip at the bottom.
      * A door without a photograph (راهنما) stays dark, flat, and takes no tint.
      */
+    /**
+     * One door of «گوشهٔ شهر».
+     *
+     * The label rule is one label per tile: a photo door carries the title only,
+     * and the live badge becomes the small line under it. Before this, three
+     * lines were stacked in a 46px strip, so the second and third line were
+     * clipped into a half-visible smear over the photograph.
+     *
+     * A door with no photograph (راهنما) is a flat card: the mark sits small at
+     * the top, the label is centred, and there is no dark strip and no caption
+     * stack over it. When a door has nothing live to say, it shows a quiet line
+     * instead of an empty area that reads like a broken image.
+     */
     function cornerDoor(id, tone, image, icon, title, sub, pill) {
       var hasImage = Boolean(image);
+      var note = pill ? String(pill) : String(sub || '');
       var media = hasImage
         ? '<span class="dh-corner-media"><img src="' + base + image + '" alt="" loading="lazy" decoding="async"></span>'
         : '<span class="dh-corner-media dh-corner-media-flat">' +
             '<img src="' + base + icon + '" alt="" width="26" height="26" decoding="async"></span>';
-      return '<button type="button" class="dh-corner-door dh-corner-' + tone +
-          (hasImage ? ' is-photo' : ' is-flat') + '" id="' + id + '">' +
+      if (!hasImage) {
+        return '<button type="button" class="dh-corner-door dh-corner-' + tone + ' is-flat" id="' + id + '">' +
+          media +
+          '<span class="dh-corner-flat-label">' +
+            '<strong>' + title + '</strong>' +
+            (note ? '<span class="dh-corner-flat-note">' + note + '</span>' : '') +
+          '</span></button>';
+      }
+      return '<button type="button" class="dh-corner-door dh-corner-' + tone + ' is-photo" id="' + id + '">' +
         media +
         '<span class="dh-corner-door-t">' +
           '<strong>' + title + '</strong>' +
-          '<span class="dh-corner-door-sub">' + sub + '</span>' +
-          (pill ? '<span class="dh-corner-door-pill">' + pill + '</span>' : '') +
+          (note ? '<span class="dh-corner-door-note">' + note + '</span>' : '') +
         '</span></button>';
     }
 
@@ -711,12 +731,12 @@
     try { if (window.DHParents && DHParents.peek) parentPeek = DHParents.peek(); } catch (_) {}
 
     var sparkBadgeText = sparkPeek.played && sparkPeek.likedCount > 0
-      ? ('🔥 ' + sparkPeek.likedCount + ' جرقه کشف شد')
+      ? (sparkPeek.likedCount + ' جرقه کشف شد')
       : '۱٬۳۹۳ خرده‌انگیزه زنده';
     var storyBadgeText = 'روایت امروز: ' + escape(storyPeek.name);
     var poemBadgeText = escape(poemPeek.poet) + ' · ' + escape(poemPeek.tag);
     var parentBadgeText = parentPeek.checked > 0
-      ? ('✓ ' + parentPeek.checked + ' از ' + parentPeek.total + ' عهد همراهی')
+      ? (parentPeek.checked + ' از ' + parentPeek.total + ' عهد همراهی')
       : 'میثاق خانواده و نوجوان';
 
     var heroUrl = base + 'hero-journey.jpg';
@@ -799,14 +819,14 @@
           cornerDoor('dh-open-guide', 'guide', '', 'ico-compass.svg', 'راهنما', 'سه لایهٔ شناخت', '') +
           /* اطلاعیه‌های رسمی سنجش: همان لینک، ولی هم‌اندازهٔ بقیهٔ درها و با
              رنگ خودش — نه یک خط کوچک بیرون جعبه. */
-          '<a class="dh-sanjesh-box dh-sanjesh-line dh-corner-link" id="dh-sanjesh-box"' +
+          '<a class="dh-sanjesh-box dh-sanjesh-line dh-corner-link is-flat" id="dh-sanjesh-box"' +
             ' href="https://www.sanjesh.org" target="_blank" rel="noopener noreferrer">' +
             '<span class="dh-corner-media dh-corner-media-flat">' +
               '<img src="' + base + 'ico-compass.svg" alt="" width="26" height="26" decoding="async">' +
             '</span>' +
-            '<span class="dh-corner-door-t">' +
+            '<span class="dh-corner-flat-label">' +
               '<strong>اطلاعیه‌ها</strong>' +
-              '<span class="dh-corner-door-sub">سازمان سنجش ↗</span>' +
+              '<span class="dh-corner-flat-note">سازمان سنجش ↗</span>' +
             '</span></a>' +
         '</div></section>' +
 
