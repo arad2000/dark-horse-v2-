@@ -704,11 +704,9 @@
      * A no-photo fallback keeps its visible title and icon.
      */
     function cornerDoor(id, tone, image, icon, title, sub, pill) {
-      /* One big title per tile. No second line and no live badge: the strip is
-       * too short for three lines, and every extra line is another thing to
-       * collide with the text already printed on the artwork behind it.
-       * The other arguments stay in the signature so the call sites keep
-       * reading as a description of each door. */
+      /* Preview metadata stays in the call signature for readable call sites.
+       * Photo tiles take their visible title from the artwork; only the
+       * no-photo fallback renders a separate HTML caption. */
       var hasImage = Boolean(image);
       var media = hasImage
         ? '<span class="dh-corner-media"><img src="' + base + image + '" alt="" loading="lazy" decoding="async"></span>'
