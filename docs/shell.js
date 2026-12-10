@@ -709,25 +709,23 @@
      * instead of an empty area that reads like a broken image.
      */
     function cornerDoor(id, tone, image, icon, title, sub, pill) {
+      /* One big title per tile. No second line and no live badge: the strip is
+       * too short for three lines, and every extra line is another thing to
+       * collide with the text already printed on the artwork behind it.
+       * The other arguments stay in the signature so the call sites keep
+       * reading as a description of each door. */
       var hasImage = Boolean(image);
-      var note = pill ? String(pill) : String(sub || '');
       var media = hasImage
         ? '<span class="dh-corner-media"><img src="' + base + image + '" alt="" loading="lazy" decoding="async"></span>'
         : '<span class="dh-corner-media dh-corner-media-flat">' +
-            '<img src="' + base + icon + '" alt="" width="26" height="26" decoding="async"></span>';
-      if (!hasImage) {
-        return '<button type="button" class="dh-corner-door dh-corner-' + tone + ' is-flat" id="' + id + '">' +
-          media +
-          '<span class="dh-corner-flat-label">' +
-            '<strong>' + title + '</strong>' +
-            (note ? '<span class="dh-corner-flat-note">' + note + '</span>' : '') +
-          '</span></button>';
-      }
-      return '<button type="button" class="dh-corner-door dh-corner-' + tone + ' is-photo" id="' + id + '">' +
+            '<img src="' + base + icon + '" alt="" width="24" height="24" decoding="async"></span>';
+      var cls = hasImage
+        ? 'dh-corner-door dh-corner-' + tone + ' is-photo has-title-only'
+        : 'dh-corner-door dh-corner-' + tone + ' is-flat has-title-only';
+      return '<button type="button" class="' + cls + '" id="' + id + '">' +
         media +
         '<span class="dh-corner-door-t">' +
-          '<strong>' + title + '</strong>' +
-          (note ? '<span class="dh-corner-door-note">' + note + '</span>' : '') +
+          '<strong class="dh-corner-door-title">' + title + '</strong>' +
         '</span></button>';
     }
 
@@ -830,14 +828,13 @@
           cornerDoor('dh-open-guide', 'guide', '', 'ico-compass.svg', 'راهنما', 'سه لایهٔ شناخت', '') +
           /* اطلاعیه‌های رسمی سنجش: همان لینک، ولی هم‌اندازهٔ بقیهٔ درها و با
              رنگ خودش — نه یک خط کوچک بیرون جعبه. */
-          '<a class="dh-sanjesh-box dh-sanjesh-line dh-corner-link is-flat" id="dh-sanjesh-box"' +
+          '<a class="dh-sanjesh-box dh-sanjesh-line dh-corner-link is-flat has-title-only" id="dh-sanjesh-box"' +
             ' href="https://www.sanjesh.org" target="_blank" rel="noopener noreferrer">' +
             '<span class="dh-corner-media dh-corner-media-flat">' +
               '<img src="' + base + 'ico-compass.svg" alt="" width="26" height="26" decoding="async">' +
             '</span>' +
-            '<span class="dh-corner-flat-label">' +
-              '<strong>اطلاعیه‌ها</strong>' +
-              '<span class="dh-corner-flat-note">سازمان سنجش ↗</span>' +
+            '<span class="dh-corner-door-t">' +
+              '<strong class="dh-corner-door-title">اطلاعیه‌ها</strong>' +
             '</span></a>' +
         '</div></section>' +
 
