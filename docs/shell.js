@@ -822,7 +822,7 @@
           cornerDoor('dh-open-guide', 'guide', 'guide-feature.jpg', '', 'راهنما', 'سه لایهٔ شناخت', '') +
           /* Keep the official Sanjesh destination; replace its small fallback icon
              and duplicate caption with the approved announcements artwork. */
-          '<a class="dh-corner-link is-photo" id="dh-sanjesh-box" aria-label="اطلاعیه‌ها"' +
+          '<a class="dh-corner-link is-photo dh-sanjesh-line" id="dh-sanjesh-box" aria-label="اطلاعیه‌ها"' +
             ' href="https://www.sanjesh.org" target="_blank" rel="noopener noreferrer">' +
             '<span class="dh-corner-media"><img src="' + base + 'announcements-feature.jpg" alt="" loading="lazy" decoding="async"></span>' +
             '</a>' +
