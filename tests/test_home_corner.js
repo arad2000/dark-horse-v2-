@@ -68,7 +68,7 @@ assert.ok(!/پنج در|شش در|درِ دیگر|وقت خواستی/.test(corn
 const doors = [...cornerBlock.matchAll(/class="dh-corner-door dh-corner-([a-z]+)/g)].map(m => m[1]);
 assert.deepEqual(doors, ['spark', 'stories', 'wisdom', 'parents', 'guide'],
   'exactly five module doors, none dropped');
-assert.ok(/class="dh-corner-link is-photo" id="dh-sanjesh-box" aria-label="اطلاعیه‌ها"/.test(cornerBlock),
+assert.ok(/class="dh-corner-link is-photo dh-sanjesh-line" id="dh-sanjesh-box" aria-label="اطلاعیه‌ها"/.test(cornerBlock),
   'the official Sanjesh link is the sixth photographic tile with an accessible label');
 
 /* 4) every door keeps its own image and its own colour ---------------------- */
