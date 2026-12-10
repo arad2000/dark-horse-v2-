@@ -308,6 +308,15 @@ function afterButton() {
   assert.strictEqual('v' + registered, built.replace('darkhorse-', ''),
     'pwa-boot.js must register the worker under the current cache version');
   assert.match(release.released_at, /^\d{4}-\d{2}-\d{2}$/, 'released_at is a plain date');
+
+  /* The registration itself is a ?v= script, and the worker serves ?v= scripts
+   * cache-first. If index.html points at an older boot file, installed apps keep
+   * executing the old registration and never learn about the new worker. */
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const bootInHtml = (html.match(/pwa-boot\.js\?v=(\d+)/) || [])[1];
+  assert.strictEqual(bootInHtml, '84',
+    'index.html must load the current pwa-boot.js, or the new worker is never registered');
+  assert.ok(Number(bootInHtml) > 80, 'the boot script version must be bumped with the worker, never left behind');
 }
   const branch = swSource.slice(swSource.indexOf('app_release'));
   assert(/cache: 'no-store'/.test(branch.slice(0, 200)),
