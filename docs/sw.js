@@ -1,8 +1,8 @@
-/* Dark Horse SW v82 — instant cached HTML shell + non-destructive cache migration.
+/* Dark Horse SW v83 — instant cached HTML shell + non-destructive cache migration.
  * Preserves previously cached static assets across SW upgrades instead of wiping
  * the user's cache on every version bump.
  */
-const CACHE = 'darkhorse-v82';
+const CACHE = 'darkhorse-v83';
 
 // One definition of "this is an HTML document", shared by the migration and the
 // fetch handler so the two can never drift apart.

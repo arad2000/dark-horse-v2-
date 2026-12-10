@@ -136,7 +136,7 @@ function run(opts) {
     reloads: 0,
     caches: {
       deleted: [],
-      keys() { return Promise.resolve(['darkhorse-v81', 'darkhorse-v82']); },
+      keys() { return Promise.resolve(['darkhorse-v82', 'darkhorse-v83']); },
       delete(k) { w.caches.deleted.push(k); return Promise.resolve(true); }
     },
     serviceWorkerNoop: null,
@@ -183,7 +183,7 @@ const notice = (run_) => run_.dom.byId.get('dh-update-notice') || null;
 
 /* ---------- 1. equal versions: the message is never created ---------- */
 {
-  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v82' });
+  const r = run({ built: 'darkhorse-v83', published: 'darkhorse-v83' });
   assert.strictEqual(notice(r), null, 'equal versions must not create the notice');
   assert.strictEqual(r.dom.document.body.querySelectorAll('.dh-update-notice').length, 0,
     'no element with the notice class exists anywhere');
@@ -240,8 +240,8 @@ for (const headerFirstChild of [false, true]) {
     this.send = function () {
       self.status = 200;
       self.responseText = self._url.indexOf('sw.js') === 0
-        ? 'const CACHE = "darkhorse-v82";'
-        : JSON.stringify({ version: '1.0.2', cache: 'darkhorse-v82' });
+        ? 'const CACHE = "darkhorse-v83";'
+        : JSON.stringify({ version: '1.0.2', cache: 'darkhorse-v83' });
     };
   };
   vm.runInContext(moduleSource, r.w); // fresh module, new answers
@@ -251,7 +251,7 @@ for (const headerFirstChild of [false, true]) {
 
 /* ---------- 5. no published value, no message (never guess) ---------- */
 {
-  const r = run({ built: 'darkhorse-v82', releaseOffline: true });
+  const r = run({ built: 'darkhorse-v83', releaseOffline: true });
   assert.strictEqual(notice(r), null, 'if the release file cannot be read, say nothing');
 }
 
@@ -276,7 +276,7 @@ for (const headerFirstChild of [false, true]) {
   const btn = notice(r).querySelector('button');
   btn.onclick({ preventDefault() {}, stopPropagation() {} });
   return Promise.resolve().then(() => new Promise(res => setTimeout(res, 0))).then(() => {
-    assert.deepStrictEqual(r.w.caches.deleted.sort(), ['darkhorse-v81', 'darkhorse-v82'],
+    assert.deepStrictEqual(r.w.caches.deleted.sort(), ['darkhorse-v82', 'darkhorse-v83'],
       'every app cache is deleted');
     assert.strictEqual(r.w.navigator.serviceWorker.unregistered, 1,
       'this origin service worker is unregistered');
@@ -288,7 +288,27 @@ for (const headerFirstChild of [false, true]) {
 
 /* ---------- 8. the release file is network-first and never cached ---------- */
 function afterButton() {
-  assert(/const CACHE = 'darkhorse-v82'/.test(swSource), 'cache version bumped');
+  assert(/const CACHE = 'darkhorse-v83'/.test(swSource), 'cache version bumped');
+
+/* The release plumbing has to be wired end to end, or no device ever hears
+ * about an update: the published cache, the worker's cache and the URL the
+ * worker is registered under must all name the same version. */
+{
+  const fs = require('fs');
+  const path = require('path');
+  const root = path.join(__dirname, '..', 'docs');
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const boot = fs.readFileSync(path.join(root, 'pwa-boot.js'), 'utf8');
+  const release = JSON.parse(fs.readFileSync(path.join(root, 'app_release.json'), 'utf8'));
+  const built = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
+  assert.ok(built, 'sw.js declares its cache version');
+  assert.strictEqual(release.cache, built,
+    'app_release.json must publish the cache the worker actually builds — otherwise every installed app believes it is up to date and never offers the update');
+  const registered = (boot.match(/sw\.js\?v=(\d+)/) || [])[1];
+  assert.strictEqual('v' + registered, built.replace('darkhorse-', ''),
+    'pwa-boot.js must register the worker under the current cache version');
+  assert.match(release.released_at, /^\d{4}-\d{2}-\d{2}$/, 'released_at is a plain date');
+}
   const branch = swSource.slice(swSource.indexOf('app_release'));
   assert(/cache: 'no-store'/.test(branch.slice(0, 200)),
     'app_release.json is fetched with no-store, never from cache');

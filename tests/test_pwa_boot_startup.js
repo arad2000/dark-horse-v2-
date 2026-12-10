@@ -69,7 +69,7 @@ function makeServiceWorker() {
       assert.ok(pendingResolve, 'expected pending network request');
       const resolve = pendingResolve; pendingResolve = null; resolve(response(body));
     },
-    async cached(url) { return (await caches.open('darkhorse-v82')).match({ url }); },
+    async cached(url) { return (await caches.open('darkhorse-v83')).match({ url }); },
     async triggerLifecycle(name) {
       const waiters = [];
       listeners[name]({ waitUntil(value) { waiters.push(Promise.resolve(value)); } });
@@ -223,7 +223,7 @@ async function testPwaRegistrationAndSingleReload() {
   windowListeners.load();
   await Promise.resolve();
   await Promise.resolve();
-  assert.deepStrictEqual(registered, ['./sw.js?v=82']);
+  assert.deepStrictEqual(registered, ['./sw.js?v=83']);
   swListeners.controllerchange();
   swListeners.controllerchange();
   assert.strictEqual(reloads, 1, 'controller changes must not cause repeated reloads');
@@ -279,7 +279,7 @@ async function testColdWarmOfflineOnline() {
   await Promise.all(json.waiters);
   // A stale HTML document may request the old query string: fresh script wins.
   const sparkUrl = 'https://asbe-siah.ir/spark_game.js?v=yehooyi-static-v2';
-  await (await sw.caches.open('darkhorse-v82')).put({url: sparkUrl}, response('old-lab'));
+  await (await sw.caches.open('darkhorse-v83')).put({url: sparkUrl}, response('old-lab'));
   sw.setOnline('new-exact-lab');
   const freshLab = await sw.dispatch(sparkUrl);
   assert.strictEqual((await freshLab.responsePromise).body, 'new-exact-lab');
@@ -314,7 +314,7 @@ async function testColdWarmOfflineOnline() {
   }
   await sw.triggerLifecycle('activate');
   assert.strictEqual((await sw.cached(heavyAssetUrl)).body, '/* cached-data-js */',
-    'SW activate must carry cached static assets forward into darkhorse-v82 without cold re-download');
+    'SW activate must carry cached static assets forward into darkhorse-v83 without cold re-download');
   for (const docUrl of staleDocs) {
     assert.strictEqual(await sw.cached(docUrl), undefined,
       'an old document must not migrate into the new cache: ' + docUrl);
@@ -370,7 +370,7 @@ async function testSlowStaticFallback() {
     'data/micro_motives.json', 'data/questions_v2.json', 'data/trait_map_v3.json', 'trait_map_v3.json']) {
     const sw = makeServiceWorker();
     const url = 'https://asbe-siah.ir/' + pathname;
-    await (await sw.caches.open('darkhorse-v82')).put({url}, response('valid-cached-static'));
+    await (await sw.caches.open('darkhorse-v83')).put({url}, response('valid-cached-static'));
     sw.setPending();
     const event = await sw.dispatch(url);
     let settled = false;
@@ -386,7 +386,7 @@ async function testSlowStaticFallback() {
     assert.strictEqual((await sw.cached(url)).body, 'late-fresh-static');
   }
   const sw = makeServiceWorker();
-  await (await sw.caches.open('darkhorse-v82')).put({url:'https://asbe-siah.ir/index.html'}, response('HTML-NOT-JSON'));
+  await (await sw.caches.open('darkhorse-v83')).put({url:'https://asbe-siah.ir/index.html'}, response('HTML-NOT-JSON'));
   sw.setPending();
   const cold = await sw.dispatch('https://asbe-siah.ir/data/questions_v2.json');
   let coldRejected = false;
@@ -396,7 +396,7 @@ async function testSlowStaticFallback() {
   await rejected;
   sw.resolvePending('recovered-json'); await Promise.all(cold.waiters);
   const apiUrl = 'https://asbe-siah.ir/api/v1/me/quota';
-  await (await sw.caches.open('darkhorse-v82')).put({url:apiUrl}, response('UNTRUSTED-CACHED-QUOTA'));
+  await (await sw.caches.open('darkhorse-v83')).put({url:apiUrl}, response('UNTRUSTED-CACHED-QUOTA'));
   sw.setPending();
   const api = await sw.dispatch(apiUrl);
   let apiDone = false; api.responsePromise.then(() => { apiDone = true; });
