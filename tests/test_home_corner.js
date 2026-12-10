@@ -60,14 +60,16 @@ assert.ok(!/f0c040|d4af37|240,\s*192/.test(sanjeshBlock), 'the Sanjesh block car
 assert.ok(cornerPos > sanjeshPos, 'گوشهٔ شهر sits below the two first-screen choices');
 assert.ok(markup.includes('dh-corner-title') && markup.includes('گوشهٔ شهر'), 'the box is named');
 assert.ok(!markup.includes('dh-corner-sub'), 'the sentence under گوشهٔ شهر is removed');
-const cornerBlock = markup.slice(cornerPos, sanjeshLinkPos);
+const cornerEnd = markup.indexOf('</div></section>', sanjeshLinkPos);
+assert.ok(cornerEnd > sanjeshLinkPos, 'the corner grid closes after the official tile');
+const cornerBlock = markup.slice(cornerPos, cornerEnd + '</div></section>'.length);
 assert.ok(!/پنج در|شش در|درِ دیگر|وقت خواستی/.test(cornerBlock),
   'the corner carries no door-count sentence: only the title');
 const doors = [...cornerBlock.matchAll(/class="dh-corner-door dh-corner-([a-z]+)/g)].map(m => m[1]);
 assert.deepEqual(doors, ['spark', 'stories', 'wisdom', 'parents', 'guide'],
   'exactly five module doors, none dropped');
-assert.ok(/class="dh-sanjesh-box dh-sanjesh-line dh-corner-link is-flat has-title-only"/.test(cornerBlock),
-  'the official Sanjesh link is the sixth tile, shaped like the other title-only tiles');
+assert.ok(/class="dh-corner-link is-photo dh-sanjesh-line" id="dh-sanjesh-box" aria-label="اطلاعیه‌ها"/.test(cornerBlock),
+  'the official Sanjesh link is the sixth photographic tile with an accessible label');
 
 /* 4) every door keeps its own image and its own colour ---------------------- */
 const doorIds = ['dh-open-spark', 'dh-open-stories', 'dh-open-poems', 'dh-open-parents', 'dh-open-guide'];
@@ -79,22 +81,23 @@ for (const id of doorIds) {
 assert.ok(!/--door-a|--door-b/.test(css), 'no per-door colour variables remain');
 assert.ok(!/\.dh-corner-(spark|stories|wisdom|parents|guide|daily)\s*\{/.test(css),
   'no per-door background rule remains');
-/* Four photographic doors plus the flat guide door. Every picture runs edge to
-   edge; the caption is a short dark strip, not a coloured panel. */
+/* All five module doors and the official Sanjesh link now carry feature artwork.
+   Their labels are baked into the JPEGs, so the UI must not draw a second caption. */
 const images = [...cornerBlock.matchAll(/class="dh-corner-media"><img src="([^"]+)"/g)].map(m => m[1]);
-assert.equal(images.length, 4, 'four photographic doors');
-assert.equal(new Set(images).size, 4, 'the four doors keep four different pictures');
-for (const file of ['spark-feature.jpg', 'stories-feature.jpg', 'wisdom-feature.jpg', 'parents-feature.jpg']) {
-  assert.ok(images.some(src => src.includes(file)), 'door keeps its picture: ' + file);
+assert.equal(images.length, 6, 'all six corner tiles are photographic');
+assert.equal(new Set(images).size, 6, 'all six tiles keep different pictures');
+for (const file of ['spark-feature.jpg', 'stories-feature.jpg', 'wisdom-feature.jpg', 'parents-feature.jpg',
+  'guide-feature.jpg', 'announcements-feature.jpg']) {
+  assert.ok(images.some(src => src.includes(file)), 'tile keeps its picture: ' + file);
 }
-assert.ok(/dh-open-guide[\s\S]*?dh-corner-media-flat[\s\S]*?ico-compass\.svg/.test(cornerBlock),
-  'راهنما has no photograph: flat dark media only');
+assert.ok(/dh-open-guide[\s\S]*?guide-feature\.jpg/.test(cornerBlock),
+  'راهنما uses its own golden compass artwork');
+assert.ok(/dh-sanjesh-box[\s\S]*?announcements-feature\.jpg/.test(cornerBlock),
+  'اطلاعیه‌ها uses its own golden megaphone artwork');
 assert.ok(/\.dh-corner-media \{[^}]*position: absolute;[^}]*inset: 0;/.test(css),
   'each picture is pinned edge to edge on its card');
-assert.ok(/\.dh-corner-door-t \{[^}]*background: linear-gradient\(180deg, rgba\(6, 7, 12, 0\)/.test(css),
-  'the caption sits on a short dark fade, not a solid colour panel');
 assert.ok(/\.dh-corner-media-flat \{[^}]*background: #14161f;/.test(css),
-  'the guide card stays dark and takes no tint');
+  'the no-image fallback stays dark and takes no tint');
 
 /* Size and light — the order for this round. */
 assert.ok(/\.dh-corner-grid \{[^}]*grid-auto-rows: 132px;/.test(css),
@@ -109,37 +112,28 @@ assert.ok(/\.dh-corner-door-t \{[\s\S]*?max-height: 46px;[\s\S]*?overflow: hidde
 assert.ok(/\.dh-corner-door-t \{[\s\S]*?justify-content: flex-end;/.test(css),
   'the caption sits at the bottom of its strip, so no line is clipped through the middle of a glyph');
 
-/* ONE title per tile, and nothing else. Two lines were already too many over
- * artwork that prints its own words; three was unreadable. */
-assert.ok(!/dh-corner-door-sub/.test(shellSrc), 'no sub-line exists any more');
-assert.ok(!/dh-corner-door-pill/.test(shellSrc), 'no pill exists any more');
-assert.ok(!/dh-corner-door-note/.test(shellSrc), 'no note line exists any more');
-assert.ok(!/dh-corner-flat-note/.test(shellSrc), 'no note line on flat tiles either');
-assert.ok(!/dh-corner-flat-label/.test(shellSrc), 'a flat tile uses the same single-title strip');
-
-/* Every tile carries exactly one title element. */
-/* The five doors share one markup function, so the source has one literal; the
- * Sanjesh tile is a second. Rendered, that is exactly six titles. */
-const titleLiterals = (shellSrc.match(/class="dh-corner-door-title"/g) || []).length;
-assert.strictEqual(titleLiterals, 2, 'the door helper and the Sanjesh tile each emit one title');
-const doorsRendered = (cornerBlock.match(/class="dh-corner-door dh-corner-[a-z]+ (is-photo|is-flat) has-title-only"/g) || []).length;
-assert.strictEqual(doorsRendered, 5, 'five doors, each title-only');
-assert.ok(/dh-corner-link is-flat has-title-only/.test(cornerBlock), 'the sixth tile is title-only too');
-/* Each rendered door has exactly one <strong>, and it is the title. The Sanjesh
- * tile is the sixth and sits just outside this slice. */
-const strongs = (cornerBlock.match(/<strong/g) || []).length;
-assert.strictEqual(strongs, 5, 'five rendered door titles, one each, no other bold text');
-for (const id of ['dh-open-spark', 'dh-open-stories', 'dh-open-poems', 'dh-open-parents', 'dh-open-guide']) {
+/* The visible title is embedded in the artwork. Keep each interactive tile's
+ * accessible name, but never render a duplicate HTML title over the JPEG. */
+assert.ok(!/class="dh-corner-door-title"/.test(cornerBlock),
+  'photo tiles render no duplicate visible title');
+const doorsRendered = (cornerBlock.match(/class="dh-corner-door dh-corner-[a-z]+ is-photo"/g) || []).length;
+assert.strictEqual(doorsRendered, 5, 'five module doors use photo artwork');
+for (const [id, label] of [
+  ['dh-open-spark', 'یهویی'],
+  ['dh-open-stories', 'داستان‌ها'],
+  ['dh-open-poems', 'سخن بزرگان'],
+  ['dh-open-parents', 'والدین'],
+  ['dh-open-guide', 'راهنما']
+]) {
   const at = cornerBlock.indexOf('id="' + id + '"');
   const segment = cornerBlock.slice(at, cornerBlock.indexOf('</button>', at));
-  assert.strictEqual((segment.match(/<strong/g) || []).length, 1, 'one title in ' + id);
-  assert.strictEqual((segment.match(/<span class="dh-corner-(door|flat)-(sub|note|pill)/g) || []).length, 0,
-    'no second label in ' + id);
+  assert.ok(segment.includes('aria-label="' + label + '"'), id + ' keeps its accessible label');
+  assert.strictEqual((segment.match(/<strong/g) || []).length, 0, id + ' has no duplicate visible title');
 }
-
-/* The title is the big element: at least 0.9rem and weight 900. */
-assert.ok(/\.dh-corner-door-title \{[\s\S]*?font-size: 0\.95rem;[\s\S]*?font-weight: 900;/.test(css),
-  'the remaining title is the largest text on the tile');
+assert.ok(cornerBlock.includes('aria-label="اطلاعیه‌ها"'),
+  'the Sanjesh tile keeps its accessible name without duplicating artwork text');
+assert.strictEqual((cornerBlock.match(/<strong/g) || []).length, 0,
+  'no visible HTML title is layered over any of the six feature images');
 
 /* No empty or pointless emoji in a tile label: a missing glyph renders as a
    box in the app font, which reads as a broken icon. */
@@ -166,17 +160,12 @@ const queueFn = shellSrc.slice(shellSrc.indexOf('function dhBuildTickerQueue'),
 assert.ok(/window\.DH_QUOTES[\s\S]*out\.push\(escape\(q\)\)/.test(queueFn),
   'each daily quote is pushed into the rotating queue');
 
-/* 5b) the photographs must not carry their own text ----------------------- */
+/* 5b) approved feature artwork is immutable ------------------------------- */
 
-/* The four feature images once had a Persian title and a second line baked into
- * the JPEG near the bottom. The tile then drew its own caption over them: two
- * different texts on top of each other, which is exactly the doubled,
- * half-clipped label in the report.
- *
- * A photograph is a picture, not a label. The check is a fingerprint, not an
- * image decode: these four files are already flat in their bottom band, so any
- * new version that draws text there has a different digest and fails here.
- * Regenerating them without text is the only correct way to update this list.
+/* These four existing artworks contain the approved Persian labels. Keep their
+ * exact bytes stable: the UI must not draw another visible title over them.
+ * Fingerprints catch accidental edits to the artwork independently of the
+ * no-duplicate-caption contract checked above.
  */
 const FEATURE_FINGERPRINTS = {
   'spark-feature.jpg': '1e688c8f7f34',
@@ -188,8 +177,30 @@ const FEATURE_FINGERPRINTS = {
   const crypto = require('crypto');
   for (const [file, expected] of Object.entries(FEATURE_FINGERPRINTS)) {
     const digest = crypto.createHash('md5').update(fs.readFileSync(path.join('docs', file))).digest('hex').slice(0, 12);
-    assert.strictEqual(digest, expected,
-      file + ' changed: verify its bottom band is still free of baked-in text before updating this fingerprint');
+    assert.strictEqual(digest, expected, file + ' changed: review the artwork before updating its fingerprint');
+  }
+
+  /* New feature assets must be present in the base branch and match the same
+     square dimensions as the existing four tiles. */
+  for (const file of ['guide-feature.jpg', 'announcements-feature.jpg']) {
+    const image = fs.readFileSync(path.join('docs', file));
+    assert.ok(image.length > 1000 && image[0] === 0xff && image[1] === 0xd8,
+      file + ' must be a valid JPEG asset');
+    let width = 0, height = 0, offset = 2;
+    const sof = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+    while (offset + 9 < image.length) {
+      if (image[offset] !== 0xff) { offset += 1; continue; }
+      const marker = image[offset + 1];
+      const segmentLength = image.readUInt16BE(offset + 2);
+      if (sof.has(marker)) {
+        height = image.readUInt16BE(offset + 5);
+        width = image.readUInt16BE(offset + 7);
+        break;
+      }
+      if (marker === 0xda || marker === 0xd9) break;
+      offset += 2 + segmentLength;
+    }
+    assert.deepStrictEqual([width, height], [224, 224], file + ' must be square 224x224 like the existing assets');
   }
 }
 
@@ -198,5 +209,5 @@ assert.ok(sanjeshLinkPos > cornerPos, 'the official link lives inside the corner
 assert.ok(markup.includes('href="https://www.sanjesh.org"'), 'the official Sanjesh link is kept');
 
 console.log('PASS home corners: two first-screen choices, Sanjesh neutral below the journey, '
-  + 'گوشهٔ شهر with five doors — pictures edge to edge, dark caption strip, no colour,'
-  + ' flat guide card, official Sanjesh link inside the box, quotes in the ticker');
+  + 'گوشهٔ شهر with six full-bleed feature images, artwork labels without duplicate HTML captions,'
+  + ' accessible controls, official Sanjesh link inside the box, quotes in the ticker');

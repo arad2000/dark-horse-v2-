@@ -3637,11 +3637,9 @@ html, body {
 }
 
 /* ============================================================
-   گوشهٔ شهر — پنج در.
-   عکس هر در تا لبهٔ کارت کشیده می‌شود و زیرش فقط یک نوار تیرهٔ کوتاه
-   می‌ماند تا نوشته خوانده شود. هیچ رنگ زمینه‌ای (طلایی، بنفش، قهوه‌ای،
-   فیروزه‌ای، آبی) روی کارت‌ها نیست. دری که عکس ندارد (راهنما) تیره و
-   بی‌رنگ می‌ماند.
+   گوشهٔ شهر — شش کارت تصویری.
+   هر تصویر تا لبهٔ کارت کشیده می‌شود و عنوان فارسی داخل خود تصویر است؛
+   بنابراین روی کارت‌های تصویری نوار عنوان HTML جداگانه رندر نمی‌شود.
    ============================================================ */
 .dh-corner {
   margin-top: 18px;
@@ -3673,7 +3671,7 @@ html, body {
   .dh-corner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* Each door is just a picture with a caption strip. No tint, no gradient. */
+/* Each door is a full-bleed picture; its Persian title is part of the artwork. */
 .dh-corner-door,
 .dh-corner-link {
   position: relative;
@@ -3716,10 +3714,8 @@ html, body {
      a dark backdrop for a caption. */
   filter: brightness(1.16) saturate(1.04);
 }
-/* راهنما and the Sanjesh tile carry no photograph: flat dark, no new colour. */
-/* A flat door has no photograph, so it must not borrow a photo's anatomy: the
-   mark sits at the top on its own, and the label is centred below it. No dark
-   strip, no caption stacked over the middle of the card. */
+/* Fallback anatomy for a future tile without a photograph. The six current
+   tiles all use their own feature artwork. */
 .dh-corner-media-flat {
   position: absolute;
   inset: 0;
@@ -3735,8 +3731,7 @@ html, body {
   object-fit: contain;
   opacity: 0.62;
 }
-/* A flat tile (راهنما، اطلاعیه‌ها) keeps its mark small and high, and its one
-   title on the same strip every other tile uses. */
+/* A future flat tile keeps its icon small and high. */
 .dh-corner-media-flat {
   padding-top: 18px;
 }
@@ -3781,11 +3776,7 @@ html, body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* A title-only tile centres its single line; nothing else may sit in the strip. */
-.dh-corner-door.has-title-only,
-.dh-corner-link.has-title-only {
-  justify-content: flex-end;
-}
+/* Artwork tiles do not need a separate caption strip. */
 
 /* ============================================================
    به‌روزرسانی — یک نقطه روی تب پروفایل و یک ردیف داخل کارت پروفایل.

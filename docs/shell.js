@@ -698,35 +698,29 @@
     /**
      * One door of «گوشهٔ شهر».
      *
-     * The label rule is one label per tile: a photo door carries the title only,
-     * and the live badge becomes the small line under it. Before this, three
-     * lines were stacked in a 46px strip, so the second and third line were
-     * clipped into a half-visible smear over the photograph.
-     *
-     * A door with no photograph (راهنما) is a flat card: the mark sits small at
-     * the top, the label is centred, and there is no dark strip and no caption
-     * stack over it. When a door has nothing live to say, it shows a quiet line
-     * instead of an empty area that reads like a broken image.
+     * The Persian title is baked into each feature JPEG. Photo doors therefore
+     * render only the artwork, with the title retained as an accessible label;
+     * drawing a second HTML caption would duplicate the words on the image.
+     * A no-photo fallback keeps its visible title and icon.
      */
     function cornerDoor(id, tone, image, icon, title, sub, pill) {
-      /* One big title per tile. No second line and no live badge: the strip is
-       * too short for three lines, and every extra line is another thing to
-       * collide with the text already printed on the artwork behind it.
-       * The other arguments stay in the signature so the call sites keep
-       * reading as a description of each door. */
+      /* Preview metadata stays in the call signature for readable call sites.
+       * Photo tiles take their visible title from the artwork; only the
+       * no-photo fallback renders a separate HTML caption. */
       var hasImage = Boolean(image);
       var media = hasImage
         ? '<span class="dh-corner-media"><img src="' + base + image + '" alt="" loading="lazy" decoding="async"></span>'
         : '<span class="dh-corner-media dh-corner-media-flat">' +
             '<img src="' + base + icon + '" alt="" width="24" height="24" decoding="async"></span>';
       var cls = hasImage
-        ? 'dh-corner-door dh-corner-' + tone + ' is-photo has-title-only'
-        : 'dh-corner-door dh-corner-' + tone + ' is-flat has-title-only';
-      return '<button type="button" class="' + cls + '" id="' + id + '">' +
-        media +
+        ? 'dh-corner-door dh-corner-' + tone + ' is-photo'
+        : 'dh-corner-door dh-corner-' + tone + ' is-flat';
+      var caption = hasImage ? '' :
         '<span class="dh-corner-door-t">' +
           '<strong class="dh-corner-door-title">' + title + '</strong>' +
-        '</span></button>';
+        '</span>';
+      return '<button type="button" class="' + cls + '" id="' + id + '" aria-label="' + title + '">' +
+        media + caption + '</button>';
     }
 
     /* Live deep-module preview metadata */
@@ -825,17 +819,13 @@
           cornerDoor('dh-open-stories', 'stories', 'stories-feature.jpg', '', 'داستان‌ها', 'مسیرهای غیرخطی واقعی', storyBadgeText) +
           cornerDoor('dh-open-poems', 'wisdom', 'wisdom-feature.jpg', '', 'سخن بزرگان', 'حکمت شاعران بزرگ', poemBadgeText) +
           cornerDoor('dh-open-parents', 'parents', 'parents-feature.jpg', '', 'والدین', 'همراهی به‌جای فشار', parentBadgeText) +
-          cornerDoor('dh-open-guide', 'guide', '', 'ico-compass.svg', 'راهنما', 'سه لایهٔ شناخت', '') +
-          /* اطلاعیه‌های رسمی سنجش: همان لینک، ولی هم‌اندازهٔ بقیهٔ درها و با
-             رنگ خودش — نه یک خط کوچک بیرون جعبه. */
-          '<a class="dh-sanjesh-box dh-sanjesh-line dh-corner-link is-flat has-title-only" id="dh-sanjesh-box"' +
+          cornerDoor('dh-open-guide', 'guide', 'guide-feature.jpg', '', 'راهنما', 'سه لایهٔ شناخت', '') +
+          /* Keep the official Sanjesh destination; replace its small fallback icon
+             and duplicate caption with the approved announcements artwork. */
+          '<a class="dh-corner-link is-photo dh-sanjesh-line" id="dh-sanjesh-box" aria-label="اطلاعیه‌ها"' +
             ' href="https://www.sanjesh.org" target="_blank" rel="noopener noreferrer">' +
-            '<span class="dh-corner-media dh-corner-media-flat">' +
-              '<img src="' + base + 'ico-compass.svg" alt="" width="26" height="26" decoding="async">' +
-            '</span>' +
-            '<span class="dh-corner-door-t">' +
-              '<strong class="dh-corner-door-title">اطلاعیه‌ها</strong>' +
-            '</span></a>' +
+            '<span class="dh-corner-media"><img src="' + base + 'announcements-feature.jpg" alt="" loading="lazy" decoding="async"></span>' +
+            '</a>' +
         '</div></section>' +
 
         '</div></section>' +
