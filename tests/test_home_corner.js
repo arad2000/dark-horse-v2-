@@ -92,8 +92,21 @@ assert.ok(/\.dh-corner-media \{[^}]*position: absolute;[^}]*inset: 0;/.test(css)
   'each picture is pinned edge to edge on its card');
 assert.ok(/\.dh-corner-door-t \{[^}]*background: linear-gradient\(180deg, rgba\(6, 7, 12, 0\)/.test(css),
   'the caption sits on a short dark fade, not a solid colour panel');
-assert.ok(/\.dh-corner-media-flat \{[^}]*background: #101219;/.test(css),
+assert.ok(/\.dh-corner-media-flat \{[^}]*background: #14161f;/.test(css),
   'the guide card stays dark and takes no tint');
+
+/* Size and light — the order for this round. */
+assert.ok(/\.dh-corner-grid \{[^}]*grid-auto-rows: 132px;/.test(css),
+  'one fixed row height, so every card is the same height');
+assert.ok(/\.dh-corner-door,\n\.dh-corner-link \{[\s\S]*?height: 100%;[\s\S]*?min-height: 0;/.test(css),
+  'the card fills its row instead of drifting to its own height');
+assert.ok(!/min-height: 104px/.test(css), 'the old drifting min-height is gone');
+assert.ok(/\.dh-corner-media img \{[\s\S]*?filter: brightness\(1\.16\)/.test(css),
+  'pictures are a little brighter so the scene shows');
+assert.ok(/\.dh-corner-door-t \{[\s\S]*?max-height: 46px;[\s\S]*?overflow: hidden;/.test(css),
+  'the dark strip is short and cannot cover the whole picture');
+assert.ok(!/rgba\(6, 7, 12, 0\.94\)/.test(css), 'the near-opaque strip opacity is gone');
+assert.ok(!/--door-a|--door-b/.test(css), 'no door colour came back');
 
 /* 5) the old gray list is gone, and nothing was deleted --------------------- */
 assert.ok(!/class="dh-mk2-row/.test(markup), 'no full-width gray row on home any more');
