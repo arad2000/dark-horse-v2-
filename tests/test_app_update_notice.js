@@ -132,8 +132,18 @@ function run(opts) {
   const w = {
     document: dom.document,
     navigator: {},
-    location: { reload() { w.reloads += 1; }, href: '' },
+    location: {
+      reload() { w.reloads += 1; },
+      replace(u) { w.reloads += 1; w.replacedWith = String(u); },
+      /* Navigation has to be observable, but which method a browser uses is
+       * not the contract — only that the reader lands on a new document. */
+      assign(u) { w.reloads += 1; w.replacedWith = String(u); },
+      href: 'https://asbe-siah.ir/?x=1',
+      search: '?x=1'
+    },
     reloads: 0,
+    replacedWith: null,
+    URL: URL,
     caches: {
       deleted: [],
       keys() { return Promise.resolve(['darkhorse-v82', 'darkhorse-v83']); },
@@ -173,6 +183,7 @@ function run(opts) {
     }
   };
   w.MutationObserver = undefined; // boot() then renders once, no observer loop
+  if (options.webview) w.navigator.userAgent = 'Mozilla/5.0 (Linux; Android 13; SM-G991B wv) AppleWebKit/537.36';
   w.window = w;
   vm.createContext(w);
   vm.runInContext(moduleSource, w);
@@ -180,6 +191,11 @@ function run(opts) {
 }
 
 const notice = (run_) => run_.dom.byId.get('dh-update-notice') || null;
+
+/* Tests 7b and 7c resolve promises. They are collected here and awaited at the
+ * end, so a failure inside a callback fails the run instead of vanishing. */
+const pendingTests = [];
+function later(promise) { pendingTests.push(Promise.resolve(promise)); }
 
 /* ---------- 1. equal versions: the message is never created ---------- */
 {
@@ -275,7 +291,7 @@ for (const headerFirstChild of [false, true]) {
   const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83' });
   const btn = notice(r).querySelector('button');
   btn.onclick({ preventDefault() {}, stopPropagation() {} });
-  return Promise.resolve().then(() => new Promise(res => setTimeout(res, 0))).then(() => {
+  later(Promise.resolve().then(() => new Promise(res => setTimeout(res, 0))).then(() => {
     assert.deepStrictEqual(r.w.caches.deleted.sort(), ['darkhorse-v82', 'darkhorse-v83'],
       'every app cache is deleted');
     assert.strictEqual(r.w.navigator.serviceWorker.unregistered, 1,
@@ -283,7 +299,35 @@ for (const headerFirstChild of [false, true]) {
     assert.strictEqual(r.w.reloads, 1, 'the page reloads exactly once');
     assert.strictEqual(btn.disabled, true, 'the button cannot be pressed twice');
     afterButton();
-  });
+  }));
+}
+
+/* ---------- 7b. the button really lands on a fresh document ---------- */
+{
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83' });
+  const btn = notice(r).querySelector('button');
+  btn.onclick({ preventDefault() {}, stopPropagation() {} });
+  later(Promise.resolve().then(() => new Promise(res => setTimeout(res, 0))).then(() => {
+    const landed = r.w.replacedWith || r.w.location.href;
+    assert(landed && landed !== 'https://asbe-siah.ir/?x=1',
+      'the update navigates to a different document, not to the cached one');
+    assert(/dhv=\d+/.test(landed),
+      'the new URL carries a parameter the worker has never cached — a plain reload can serve the old build');
+    assert.strictEqual(r.w.reloads, 1, 'exactly one navigation');
+    assert.strictEqual(r.w.caches.deleted.length, 2, 'every app cache is cleared first');
+  }));
+}
+
+/* ---------- 7c. in a WebView the banner must not pretend ---------- */
+{
+  const r = run({ built: 'darkhorse-v82', published: 'darkhorse-v83', webview: true });
+  const box = notice(r);
+  assert(box, 'the reader is still told a newer version exists');
+  assert.strictEqual(box.querySelector('button'), null,
+    'a WebView cannot update itself by clearing a cache, so it must not offer a button that does nothing');
+  assert(/نسخهٔ تازه/.test(box.textContent), 'the text still names the situation');
+  assert(/نصب کنید|مرورگر/.test(box.textContent), 'and says what actually works: a new install, or the browser');
+  assert(!/به‌روزرسانی کنید/.test(box.textContent), 'it must not claim an in-place update');
 }
 
 /* ---------- 8. the release file is network-first and never cached ---------- */
@@ -331,3 +375,8 @@ function afterButton() {
 
   console.log('PASS update notice: absent when versions match, shown above the card when they differ, one button');
 }
+
+Promise.all(pendingTests).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

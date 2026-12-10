@@ -65,8 +65,8 @@ assert.ok(!/پنج در|شش در|درِ دیگر|وقت خواستی/.test(corn
 const doors = [...cornerBlock.matchAll(/class="dh-corner-door dh-corner-([a-z]+)/g)].map(m => m[1]);
 assert.deepEqual(doors, ['spark', 'stories', 'wisdom', 'parents', 'guide'],
   'exactly five module doors, none dropped');
-assert.ok(/class="dh-sanjesh-box dh-sanjesh-line dh-corner-link"/.test(cornerBlock),
-  'the official Sanjesh link is the sixth tile inside the corner');
+assert.ok(/class="dh-sanjesh-box dh-sanjesh-line dh-corner-link is-flat"/.test(cornerBlock),
+  'the official Sanjesh link is the sixth tile inside the corner, shaped like the other flat tile');
 
 /* 4) every door keeps its own image and its own colour ---------------------- */
 const doorIds = ['dh-open-spark', 'dh-open-stories', 'dh-open-poems', 'dh-open-parents', 'dh-open-guide'];
@@ -103,8 +103,28 @@ assert.ok(/\.dh-corner-door,\n\.dh-corner-link \{[\s\S]*?height: 100%;[\s\S]*?mi
 assert.ok(!/min-height: 104px/.test(css), 'the old drifting min-height is gone');
 assert.ok(/\.dh-corner-media img \{[\s\S]*?filter: brightness\(1\.16\)/.test(css),
   'pictures are a little brighter so the scene shows');
-assert.ok(/\.dh-corner-door-t \{[\s\S]*?max-height: 46px;[\s\S]*?overflow: hidden;/.test(css),
+assert.ok(/\.dh-corner-door-t \{[\s\S]*?max-height: 54px;[\s\S]*?overflow: hidden;/.test(css),
   'the dark strip is short and cannot cover the whole picture');
+assert.ok(/\.dh-corner-door-t \{[\s\S]*?justify-content: flex-end;/.test(css),
+  'the caption sits at the bottom of its strip, so no line is clipped through the middle of a glyph');
+
+/* One label per tile. A photo door names itself and adds at most one short
+   note; the old markup could stack sub AND pill inside a 46px strip, which is
+   exactly how the text ended up doubled and unreadable over the picture. */
+assert.ok(!/dh-corner-door-sub/.test(shellSrc), 'no third caption line exists any more');
+assert.ok(!/dh-corner-door-pill/.test(shellSrc), 'no pill stacked under the note');
+assert.ok(/class="dh-corner-door-note"/.test(shellSrc) || /dh-corner-door-note/.test(shellSrc),
+  'the photo caption carries a single note line');
+
+/* A flat door is centred, not a photo card with an empty caption strip. */
+assert.ok(/\.dh-corner-flat-label \{[\s\S]*?align-items: center;/.test(css),
+  'the flat tile label is centred');
+
+/* No empty or pointless emoji in a tile label: a missing glyph renders as a
+   box in the app font, which reads as a broken icon. */
+const tileBlock = shellSrc.slice(shellSrc.indexOf('var sparkBadgeText'), shellSrc.indexOf('var heroUrl'));
+assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(tileBlock),
+  'tile notes use no emoji, only text');
 assert.ok(!/rgba\(6, 7, 12, 0\.94\)/.test(css), 'the near-opaque strip opacity is gone');
 assert.ok(!/--door-a|--door-b/.test(css), 'no door colour came back');
 
