@@ -16,6 +16,16 @@ from math import sqrt, isfinite
 logger = logging.getLogger("darkhorse_engine_final")
 
 
+def _unique_reference_object(pairs):
+    # JSON normally silently overwrites earlier fields, including scoring keys.
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key in required scoring reference: {key!r}")
+        result[key] = value
+    return result
+
+
 class DarkHorseEngineV2:
     def __init__(
         self,
@@ -55,7 +65,7 @@ class DarkHorseEngineV2:
 
         expected_trait_keys = {f"S{i:02d}" for i in range(1, 26)}
         with open(trait_map_path, "r", encoding="utf-8") as fh:
-            raw_trait_map = json.load(fh)
+            raw_trait_map = json.load(fh, object_pairs_hook=_unique_reference_object)
         if not isinstance(raw_trait_map, dict) or set(raw_trait_map) != expected_trait_keys:
             raise ValueError(
                 "Required trait_map_v3 reference must contain exactly S01..S25."
@@ -97,7 +107,7 @@ class DarkHorseEngineV2:
             f"Q{i}{side}" for i in range(1, 16) for side in ("A", "B")
         }
         with open(value_poles_path, "r", encoding="utf-8") as fh:
-            value_poles = json.load(fh)
+            value_poles = json.load(fh, object_pairs_hook=_unique_reference_object)
         if (
             not isinstance(value_poles, dict)
             or set(value_poles) != expected_value_keys
@@ -139,7 +149,8 @@ class DarkHorseEngineV2:
             # The default decoder accepts NaN/Infinity, even in unused metadata.
             # Check exponent overflow too (e.g. 1e999), not only JSON constants.
             data = json.load(
-                fh, parse_constant=reject_non_finite, parse_float=parse_finite_float
+                fh, parse_constant=reject_non_finite, parse_float=parse_finite_float,
+                object_pairs_hook=_unique_reference_object,
             )
 
         if not isinstance(data, list) or not data:

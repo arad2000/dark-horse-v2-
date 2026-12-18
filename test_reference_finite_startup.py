@@ -4,6 +4,8 @@ Run: DATABASE_URL= python -m unittest -v test_reference_finite_startup
 Only temporary copies are mutated. No questions file is copied or required.
 """
 from contextlib import contextmanager
+from unittest.mock import patch
+from fastapi.testclient import TestClient
 import json
 import os
 from pathlib import Path
@@ -84,6 +86,56 @@ class FiniteReferenceStartupTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(engine.majors_db), 230)
             self.assertEqual(len(engine.motives_map), 1393)
             self.assertEqual(len(engine.school_branches), 4)
+
+    async def test_each_invalid_file_prevents_readiness(self):
+        for relative in REFERENCE_PATHS.values():
+            for content in (None, "", "[]", "{}", "{broken"):
+                with self.subTest(reference=relative, content=content), temporary_references():
+                    path = Path(relative)
+                    if content is None:
+                        path.unlink()
+                    else:
+                        path.write_text(content, encoding="utf-8")
+                    with self.assertRaises((FileNotFoundError, ValueError)):
+                        DarkHorseEngineV2(**REFERENCE_PATHS)
+                    with self.assertRaisesRegex(RuntimeError, "refusing startup"):
+                        async with main_v2.lifespan(main_v2.app):
+                            self.fail("invalid reference reached readiness")
+                    self.assertIsNone(main_v2.app.state.engine)
+                    self.assertIsNone(main_v2.app.state.branch_engine)
+
+    async def test_duplicate_field_cannot_silently_overwrite_reference(self):
+        for relative in REFERENCE_PATHS.values():
+            with self.subTest(reference=relative), temporary_references():
+                path = Path(relative)
+                text = path.read_text(encoding="utf-8")
+                first = text.index("{") + 1
+                key, _ = json.JSONDecoder().raw_decode(text[first:].lstrip())
+                # A last-key-wins decoder would see the unchanged healthy file.
+                path.write_text(text[:first] + json.dumps(key) + ":null," + text[first:],
+                                encoding="utf-8")
+                await self.assert_rejected_before_yield("Duplicate JSON key")
+
+    def test_complete_answers_without_match_are_normal_http_success(self):
+        # Isolate external session services, not the engine, lifespan or scoring.
+        with temporary_references(), patch.object(main_v2, "_require_charged_journey", return_value=1), \
+                patch.object(main_v2, "_persist_discovery_session", return_value=("test-session", None)), \
+                patch.object(main_v2, "_persist_major_results", return_value=False), \
+                TestClient(main_v2.app) as client:
+            engine = main_v2.app.state.engine
+            self.assertIn("MED-001", engine.motives_map)
+            response = client.post("/api/v2/darkhorse/discover", json={
+                "micro_motives": ["MED-001"],
+                "sjt_answers": {f"sjt_{i}": "A" for i in range(1, 26)},
+                "conjoint_choices": {f"conj_{i}": f"Q{i}A" for i in range(1, 16)},
+            })
+            self.assertEqual(response.status_code, 200, response.text)
+            result = response.json()["discovery_result"]
+            self.assertEqual(result["status"], "complete")
+            self.assertGreater(result["summary"]["active_majors_analyzed"], 0)
+            self.assertEqual(result["total_matches"], 0)
+            self.assertEqual(result["recommendations"], [])
+            self.assertIs(main_v2.app.state.branch_engine, engine)
 
     async def test_current_deploy_references_ready_without_questions(self):
         with temporary_references() as root:
