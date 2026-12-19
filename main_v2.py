@@ -12,7 +12,10 @@ import math
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StrictStr
 
@@ -179,7 +182,7 @@ def _runtime_module_diagnostics() -> dict:
 class DarkHorseDiscoverRequest(BaseModel):
     micro_motives: list = Field(default_factory=list, max_length=100)
     # Exact 25-key validity is enforced by the engine, not by a dict item-count limit.
-    # This keeps short/extra-key dicts on the HTTP 200 + incomplete response path.
+    # Discover reports incomplete answers as 422; branch discovery is unchanged.
     sjt_answers: dict = Field(default_factory=dict)
     # V answers are text; semantic validity/normalization stays engine-owned.
     conjoint_choices: dict[str, StrictStr] = Field(default_factory=dict, max_length=15)
@@ -581,8 +584,30 @@ def _rankable_score(score, components):
                  and math.isfinite(components["v_score"])))
 
 
-@app.post("/api/v2/darkhorse/discover", status_code=200)
-async def discover_v2(request: DarkHorseDiscoverRequest, req: Request):
+DISCOVER_PATH = "/api/v2/darkhorse/discover"
+INPUT_MESSAGE = "بخشی از پاسخ‌ها کامل یا معتبر نیست. لطفاً پاسخ‌ها را بررسی کنید."
+PROCESSING_MESSAGE = "ارزیابی به دلیل اختلال در پردازش کامل نشد. این به معنی نبود تناسب نیست. لطفاً دوباره تلاش کنید."
+
+
+@app.exception_handler(RequestValidationError)
+async def discovery_validation_error(req: Request, exc: RequestValidationError):
+    default = await request_validation_exception_handler(req, exc)
+    if req.url.path != DISCOVER_PATH:
+        return default
+    body = json.loads(default.body)
+    issues = sorted({str(error["loc"][1]) for error in body["detail"]
+                     if len(error["loc"]) > 1 and error["loc"][1] in
+                     ("micro_motives", "sjt_answers", "conjoint_choices")})
+    body["discovery_result"] = {
+        "status": "incomplete", "assessment_status": "incomplete_input",
+        "failed_major_count": 0, "input_issues": issues or ["request"],
+        "message": INPUT_MESSAGE, "recommendations": [], "total_matches": 0,
+    }
+    return JSONResponse(body, status_code=422)
+
+
+@app.post(DISCOVER_PATH, status_code=200)
+async def discover_v2(request: DarkHorseDiscoverRequest, req: Request, response: Response = None):
     _enforce_public_rate_limit(req, DISCOVERY_RATE_LIMITER, "کشف رشته")
     _enforce_payload_limit(
         req, request, max_bytes=MAX_DISCOVERY_PAYLOAD_BYTES, endpoint_label="کشف رشته"
@@ -657,11 +682,26 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request):
         med = sum(1 for r in recommendations if 60 <= r["fit_score"] < 80)
         low = sum(1 for r in recommendations if r["fit_score"] < 60)
         s_assessment = discovery.get("s_assessment", {}) or {}
-        persisted = (
-            _persist_major_results(persisted_session_id, recommendations)
-            if s_assessment.get("status", "complete") == "complete"
-            else False
-        )
+        failed = discovery.get("failed_major_count", 0)
+        issues = discovery.get("input_issues", [])
+        assessment = discovery.get("assessment_status")
+        if failed or assessment == "partial_engine_failure":
+            assessment, http_status, message = "partial_engine_failure", 500, PROCESSING_MESSAGE
+        elif issues or assessment == "incomplete_input" or s_assessment.get("status", "complete") != "complete":
+            assessment, http_status, message = "incomplete_input", 422, INPUT_MESSAGE
+        elif incomplete or discovery.get("status") == "incomplete":
+            # Preserve existing non-input incomplete diagnostics, never persist them.
+            assessment, http_status, message = "incomplete", 500, "ارزیابی کامل نشد."
+        else:
+            assessment = "ok_with_matches" if recommendations else "ok_no_matches"
+            http_status = 200
+            message = ("ارزیابی کامل شد و پیشنهادها آماده‌اند." if recommendations else
+                       "ارزیابی کامل شد. با پاسخ‌های فعلی، رشته‌ای به شرایط لازم برای پیشنهاد نرسید.")
+        if response is not None:
+            response.status_code = http_status
+        persisted = False
+        if assessment in ("ok_with_matches", "ok_no_matches"):
+            persisted = _persist_major_results(persisted_session_id, recommendations)
 
         return {
             "session_id": session_uuid,
@@ -669,7 +709,11 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request):
             "operational_result_persisted": persisted,
             "discovery_result": {
                 "total_matches": len(recommendations),
-                "status": "incomplete" if incomplete else discovery.get("status", "complete"),
+                "status": "complete" if http_status == 200 else "incomplete",
+                "assessment_status": assessment,
+                "failed_major_count": failed,
+                "input_issues": issues,
+                "message": message,
                 "incomplete_assessments": incomplete,
                 "s_assessment": s_assessment,
                 "high_fit_majors": high,
@@ -678,7 +722,7 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request):
                 "recommendations": recommendations,
                 "method": discovery.get("method", {}),
                 "summary": discovery.get("summary", {}),
-                "next_step": discovery.get("next_step", ""),
+                "next_step": discovery.get("next_step", "") if http_status == 200 else message,
             },
         }
     except HTTPException:

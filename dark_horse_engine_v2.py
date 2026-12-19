@@ -882,17 +882,36 @@ class DarkHorseEngineV2:
     def discover_individuality(self, user_motives, sjt_answers, conjoint_choices):
         strategy_answers, s_assessment = self._parse_s_strategy_answers(sjt_answers)
 
+        # Validate answers independently of the per-major M gate.
+        input_issues = []
+        catalog = {code.strip().lower(): code for code in self.motives_map}
+        unique_codes = {}
+        if not isinstance(user_motives, list) or not user_motives:
+            input_issues.append("micro_motives")
+        else:
+            for raw in user_motives:
+                code = catalog.get(raw.strip().lower()) if isinstance(raw, str) else None
+                if code is None:
+                    input_issues.append("micro_motives")
+                    break
+                unique_codes[code] = None
+        # Never score a valid subset of a malformed selection.
+        user_motives = [] if input_issues else list(unique_codes)
+        if s_assessment["status"] != "complete":
+            input_issues.append("sjt_answers")
+
+        choices = conjoint_choices if isinstance(conjoint_choices, dict) else {}
         value_choices = []
         for i in range(1, 16):
-            key = f"conj_{i}"
-            val = (conjoint_choices or {}).get(key, "").strip().upper()
-            if val in (f'Q{i}A', f'Q{i}B'):
-                value_choices.append(val)
-            else:
-                value_choices.append("")
+            raw = choices.get(f"conj_{i}")
+            val = raw.strip().upper() if isinstance(raw, str) else ""
+            value_choices.append(val if val in (f"Q{i}A", f"Q{i}B") else "")
+        if len(choices) != 15 or not all(value_choices):
+            input_issues.append("conjoint_choices")
 
         discovered = []
         incomplete = []
+        failed_major_count = 0
         for major_id, major_data in self.majors_db.items():
             try:
                 # ایمنی داده: رشته‌هایی که هنوز motive واقعی و وزن‌دهی معتبر ندارند
@@ -995,6 +1014,7 @@ class DarkHorseEngineV2:
                     },
                 })
             except Exception as e:
+                failed_major_count += 1
                 logger.error(f"خطا در تحلیل رشته/شاخه {major_id}: {e}")
 
         discovered.sort(key=lambda x: x["individuality_fit"]["score"], reverse=True)
@@ -1007,11 +1027,23 @@ class DarkHorseEngineV2:
             1 for m in self.majors_db.values() if m.get("motive_driven") is not False
         )
 
+        if failed_major_count:
+            assessment_status = "partial_engine_failure"
+        elif input_issues:
+            assessment_status = "incomplete_input"
+        elif incomplete:
+            assessment_status = "incomplete"
+        else:
+            assessment_status = "ok_with_matches" if discovered else "ok_no_matches"
+
         return {
+            "assessment_status": assessment_status,
+            "failed_major_count": failed_major_count,
+            "input_issues": input_issues,
             "discovered_majors": discovered,
             "incomplete_assessments": incomplete,
             "s_assessment": s_assessment,
-            "status": "incomplete" if incomplete or s_assessment.get("status") != "complete" else "complete",
+            "status": "incomplete" if failed_major_count or input_issues or incomplete else "complete",
             "summary": {
                 "total_majors_analyzed": len(self.majors_db),
                 "active_majors_analyzed": active_majors_count,
