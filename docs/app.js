@@ -3164,6 +3164,16 @@ function journeyAnalysisErrorHTML(error, journeyType) {
     title = 'شناسهٔ سفر آماده نیست';
     message = 'اعتبار حساب فقط سهمیهٔ شما را نشان می‌دهد و جای شناسهٔ اختصاصی همین سفر را نمی‌گیرد؛ هیچ درخواست نتیجه‌ای به سرور ارسال نشد. از خانه، سفر را از مسیر تجاری دوباره شروع کنید.';
     actions = "<button class=\"btn btn-primary\" style=\"width:100%;margin-top:15px;\" onclick=\"if(window.DHShell&&typeof window.DHShell.switchTab==='function'){window.DHShell.switchTab('home')}else{location.reload()}\">شروع مجدد از خانه</button>";
+  } else if (error && error.code === 'DISCOVER_INPUT_INCOMPLETE') {
+    title = 'پاسخ‌ها نیاز به بررسی دارند';
+    message = 'بعضی از پاسخ‌ها یا انتخاب‌های لازم کامل یا معتبر نیستند. لطفاً پاسخ‌های سفر را بررسی و تکمیل کنید، سپس دوباره نتیجه را بگیرید.';
+  } else if (error && error.code === 'DISCOVER_PROCESSING_FAILURE') {
+    title = 'اختلال در پردازش نتیجه';
+    message = 'هنگام پردازش نتیجه اختلالی رخ داد. این خطا تقصیر شما نیست و به معنی نبود تناسب با رشته‌ها نیست؛ کمی بعد دوباره تلاش کنید.';
+  } else if (error && (error.code === 'DISCOVER_ASSESSMENT_MISSING' ||
+      error.code === 'DISCOVER_ASSESSMENT_UNKNOWN' || error.code === 'DISCOVER_RESULT_INVALID')) {
+    title = 'وضعیت نتیجه مشخص نیست';
+    message = 'پاسخ سرور وضعیت ارزیابی را مشخص نکرد یا با فهرست نتیجه سازگار نبود. برای جلوگیری از برداشت اشتباه، آن را نتیجهٔ «بدون پیشنهاد» تلقی نکردیم؛ دوباره تلاش کنید.';
   } else if (status === 401) {
     title = 'ورود دوباره لازم است (HTTP 401)';
     message = 'سرور نشست ورود را نامعتبر یا منقضی تشخیص داد. با همان حساب تجاری دوباره وارد شوید؛ این خطا به معنی قطع شبکه نیست.';
@@ -3187,6 +3197,69 @@ function journeyAnalysisErrorHTML(error, journeyType) {
   }
   return progressHTML('results') + '<div class="card" role="alert"><h2>' + title + '</h2><p>' + message + '</p>' + actions +
     '<button class="btn" style="width:100%;margin-top:8px;" onclick="goTo(&quot;choice&quot;)">⬅️ بازگشت به انتخاب</button></div>';
+}
+
+function classifyDiscoverResponse(data, httpStatus) {
+  const status = Number(httpStatus || 0);
+  const result = data && typeof data === 'object'
+    ? (data.discovery_result && typeof data.discovery_result === 'object' ? data.discovery_result : data)
+    : null;
+  const assessment = result && typeof result.assessment_status === 'string'
+    ? result.assessment_status.trim() : '';
+  const recommendations = result && result.recommendations;
+
+  // Explicit backend assessment wins; HTTP status is the safe fallback.
+  if (assessment === 'partial_engine_failure') return 'processing_failure';
+  if (assessment === 'incomplete_input') return 'incomplete_input';
+  if (status === 422) return 'incomplete_input';
+  if (status >= 500) return 'processing_failure';
+  if (status && status !== 200) return 'http_error';
+  if (!assessment) return 'assessment_missing';
+
+  if (assessment === 'ok_with_matches') {
+    return Array.isArray(recommendations) && recommendations.length > 0
+      ? 'ok_with_matches' : 'response_invalid';
+  }
+  if (assessment === 'ok_no_matches') {
+    return Array.isArray(recommendations) && recommendations.length === 0
+      ? 'ok_no_matches' : 'response_invalid';
+  }
+  if (assessment === 'incomplete') {
+    if (!Array.isArray(recommendations)) return 'response_invalid';
+    return recommendations.length > 0 ? 'incomplete_with_matches' : 'incomplete_no_matches';
+  }
+  return 'assessment_unknown';
+}
+
+function isDiscoverOutcomeDisplayable(outcome) {
+  return ['ok_with_matches', 'ok_no_matches', 'incomplete_with_matches', 'incomplete_no_matches'].includes(outcome);
+}
+
+function discoverResponseError(outcome, httpStatus) {
+  const error = new Error('Discover result requires a safe status message.');
+  error.status = Number(httpStatus || 0);
+  if (outcome === 'incomplete_input') {
+    error.code = 'DISCOVER_INPUT_INCOMPLETE';
+  } else if (outcome === 'processing_failure') {
+    error.code = 'DISCOVER_PROCESSING_FAILURE';
+  } else if (outcome === 'assessment_missing') {
+    error.code = 'DISCOVER_ASSESSMENT_MISSING';
+  } else if (outcome === 'assessment_unknown') {
+    error.code = 'DISCOVER_ASSESSMENT_UNKNOWN';
+  } else {
+    error.code = 'DISCOVER_RESULT_INVALID';
+  }
+  return error;
+}
+
+function discoverEmptyResultMessage(outcome) {
+  if (outcome === 'ok_no_matches') {
+    return 'با پاسخ‌های فعلی، پیشنهاد مشخصی برای نمایش به‌دست نیامد. می‌توانید انتخاب‌ها و پاسخ‌ها را بازبینی کنید یا مسیر دیگری را بررسی کنید.';
+  }
+  if (outcome === 'incomplete_no_matches') {
+    return 'ارزیابی کامل نشد و فهرست خالی نتیجهٔ نهایی نیست. پاسخ‌ها را بررسی کنید یا دوباره تلاش کنید.';
+  }
+  return 'سرور پیشنهادهایی برگرداند، اما رابط نتوانست آن‌ها را برای نمایش تأیید کند. این پاسخ را نتیجهٔ «بدون پیشنهاد» حساب نکردیم؛ دوباره تلاش کنید.';
 }
 
 // ==================== توابع تحلیل (جدید/تغییر نام) ====================
@@ -3222,13 +3295,25 @@ async function analyzeMajors() {
   app.innerHTML = progressHTML('results') + loadingHTML('داره جرقه‌هات رو به رشته‌ها وصل می‌کنه...');
   try {
     await ensureJourneyChargedForResults();
-    const res = await fetchWithRetry(API_BASE + '/api/v2/darkhorse/discover', buildJourneyAnalysisRequest(payload));
+    const res = await fetchWithRetry(API_BASE + '/api/v2/darkhorse/discover', buildJourneyAnalysisRequest(payload), 3, true);
     const data = await res.json();
+    const outcome = classifyDiscoverResponse(data, res.status);
+    if (!isDiscoverOutcomeDisplayable(outcome)) {
+      app.innerHTML = journeyAnalysisErrorHTML(discoverResponseError(outcome, res.status), 'majors');
+      return;
+    }
     state.majorsResult = data;
-    displayResults(data, 'majors');
+    displayResults(data, 'majors', res.status);
   } catch (e) {
     console.error(e);
-    app.innerHTML = journeyAnalysisErrorHTML(e, 'majors');
+    let resultError = e;
+    if (e && (e.responseData || Number(e.status) === 422 || Number(e.status) >= 500)) {
+      const outcome = classifyDiscoverResponse(e.responseData, e.status);
+      if (outcome === 'incomplete_input' || outcome === 'processing_failure') {
+        resultError = discoverResponseError(outcome, e.status);
+      }
+    }
+    app.innerHTML = journeyAnalysisErrorHTML(resultError, 'majors');
     dhNotifyAnalysisGateError(e);
   }
 }
@@ -3252,7 +3337,7 @@ async function analyzeBranches() {
   }
 }
 
-async function fetchWithRetry(url, options, maxRetries = 3) {
+async function fetchWithRetry(url, options, maxRetries = 3, captureErrorBody = false) {
   for (let i = 0; i < maxRetries; i++) {
     try {
       const controller = new AbortController();
@@ -3266,6 +3351,9 @@ async function fetchWithRetry(url, options, maxRetries = 3) {
       if (!res.ok) {
         const error = new Error('HTTP ' + res.status);
         error.status = Number(res.status) || 0;
+        if (captureErrorBody) {
+          try { error.responseData = await res.json(); } catch (_) {}
+        }
         throw error;
       }
       return res;
@@ -3429,8 +3517,19 @@ async function loadDeepCounsel(mode) {
 }
 
 
-function displayResults(data, type) {
+function displayResults(data, type, httpStatus = 200) {
   if (!dhRequireCompleteStrategies(data)) return false;
+  let discoverOutcome = null;
+  let assessmentStatus = null;
+  if (type === 'majors') {
+    discoverOutcome = classifyDiscoverResponse(data, httpStatus);
+    if (!isDiscoverOutcomeDisplayable(discoverOutcome)) {
+      app.innerHTML = journeyAnalysisErrorHTML(discoverResponseError(discoverOutcome, httpStatus), 'majors');
+      return false;
+    }
+    const discoverPayload = data && (data.discovery_result || data);
+    assessmentStatus = discoverPayload && discoverPayload.assessment_status;
+  }
   // ===== ۱. استخراج آیتم‌ها =====
   let items = [];
   let isBranch = false;
@@ -3583,6 +3682,10 @@ function displayResults(data, type) {
     <p class="dh-result-oneline" style="text-align:center;">بهترین پیشنهاد بر اساس ${dhFaNum(state.likedCodes.length)} جرقه‌ای است که خودت انتخاب کردی.</p>
   `;
 
+  if (!isBranch && assessmentStatus === 'incomplete' && matched.length > 0) {
+    html += '<div class="card dh-surface-card" role="status" style="margin-top:12px;"><p style="color:#d6d1c4;margin:0;">برخی رشته‌ها به‌دلیل نبود شواهد کافی کامل ارزیابی نشدند؛ پیشنهادهای زیر از ارزیابی‌های قابل‌نمایش هستند.</p></div>';
+  }
+
   if (isBranch) {
     let bestName = null;
     let bestScore = null;
@@ -3609,7 +3712,10 @@ function displayResults(data, type) {
   }
 
   if (matched.length === 0) {
-    html += `<div class="card dh-surface-card" style="text-align:center;"><p style="color:#d6d1c4;margin:0;">با خرده‌انگیزه‌های انتخاب‌شده، هیچ ${isBranch ? 'شاخه‌ای' : 'رشته‌ای'} به آستانهٔ ۳۰٪ نرسیده است.</p></div>`;
+    const emptyMessage = isBranch
+      ? 'با خرده‌انگیزه‌های انتخاب‌شده، هیچ شاخه‌ای به آستانهٔ ۳۰٪ نرسیده است.'
+      : discoverEmptyResultMessage(discoverOutcome);
+    html += `<div class="card dh-surface-card" style="text-align:center;"><p style="color:#d6d1c4;margin:0;">${escapeHtml(emptyMessage)}</p></div>`;
   } else {
     matched.forEach((r, ri) => {
       const score = r.fit_score || 0;

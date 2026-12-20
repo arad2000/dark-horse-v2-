@@ -359,25 +359,33 @@ async function run() {
         else discoverRequests += 1;
         return jsonResponse(200, {
           session_id: sid,
-          discovered_majors: [
-            {
-              id: 1,
-              major_name_fa: 'مهندسی کامپیوتر',
-              fit_score: 91,
-              raw_components: { m_score: 93, s_score: 86, v_score: 89 },
-              personalized_description: 'همخوانی مستقیم با حل مسئله و معماری سیستم.',
-              evidence: { micro_motives_matched: [{ description: 'طراحی سیستم‌های نرم‌افزاری' }] }
-            }
-          ],
-          recommended_branches: [
-            {
-              branch_code: 'math',
-              branch_name_fa: 'ریاضی و فیزیک',
-              fit_score: 89,
-              raw_components: { m_score: 91, s_score: 85, v_score: 88 },
-              personalized_description: 'تناسب بالا با تفکر تحلیلی.'
-            }
-          ],
+          discovery_result: {
+            status: 'complete',
+            assessment_status: 'ok_with_matches',
+            recommendations: [
+              {
+                major_id: 1,
+                major_name_fa: 'مهندسی کامپیوتر',
+                fit_score: 91,
+                raw_components: { m_score: 93, s_score: 86, v_score: 89 },
+                personalized_description: 'همخوانی مستقیم با حل مسئله و معماری سیستم.',
+                evidence: { micro_motives_matched: [{ description: 'طراحی سیستم‌های نرم‌افزاری' }] }
+              }
+            ]
+          },
+          branch_discovery_result: {
+            status: 'complete',
+            branches: [
+              {
+                branch_code: 'math',
+                branch_name_fa: 'ریاضی و فیزیک',
+                fit_score: 89,
+                raw_components: { m_score: 91, s_score: 85, v_score: 88 },
+                personalized_description: 'تناسب بالا با تفکر تحلیلی.'
+              }
+            ],
+            best_branch: 'ریاضی و فیزیک'
+          },
           counsel_text: 'تحلیل مشاوره‌ای اختصاصی آماده است.'
         });
       }

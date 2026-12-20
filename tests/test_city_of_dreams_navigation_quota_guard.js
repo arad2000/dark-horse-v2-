@@ -239,8 +239,15 @@ async function run() {
         else discoverCalls += 1;
         const okPayload = {
           session_id: sid,
-          discovered_majors: [{ id: 1, major_title: 'مهندسی کامپیوتر', match_score: 91 }],
-          branches: [{ branch_code: 'math', branch_name: 'ریاضی فیزیک', score: 89 }],
+          discovery_result: {
+            status: 'complete', assessment_status: 'ok_with_matches',
+            recommendations: [{ major_id: 1, major_name_fa: 'مهندسی کامپیوتر', fit_score: 91,
+              raw_components: { m_score: 90, s_score: 90, v_score: 90 } }]
+          },
+          branch_discovery_result: {
+            status: 'complete', branches: [{ branch_code: 'math', branch_name: 'ریاضی فیزیک', score: 89 }],
+            best_branch: 'ریاضی فیزیک'
+          },
           counsel_text: 'تحلیل مشاوره‌ای آماده است.'
         };
         return { ok: true, status: 200, json: async () => okPayload, clone: () => ({ json: async () => okPayload }) };
