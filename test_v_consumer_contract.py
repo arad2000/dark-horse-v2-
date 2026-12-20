@@ -100,7 +100,7 @@ class VConsumerTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(row['v_result']['coverage']['answered'], 14)
                 self.assertEqual(row['v_result']['highlights'], [])
         self.assertIsNone(b['best_branch'])
-        self.assertEqual(majors.call_args.args[1], [])
+        majors.assert_not_called()
         self.assertEqual(branches.call_args.args[1], [])
 
     async def test_complete_v_coverage_survives_ranked_api_outputs(self):
@@ -184,7 +184,7 @@ class TotalThresholdAPITests(unittest.IsolatedAsyncioTestCase):
                                    ('medium_fit_majors', int(60 <= expected < 80)),
                                    ('low_fit_majors', int(30 <= expected < 60))):
                     self.assertEqual(a[key], count)
-                self.assertEqual(majors.call_args.args[1], a['recommendations'])
+                majors.assert_not_called()
                 self.assertEqual(branches.call_args.args[1], b['branches'])
 
 

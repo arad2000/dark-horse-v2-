@@ -106,7 +106,8 @@ class VRequestValidationTests(unittest.TestCase):
                     if answers is None:
                         del payload["conjoint_choices"]
                     response = self.client.post(route, json=payload)
-                    self.assertEqual(response.status_code, 200, response.text)
+                    expected_http = 422 if result_key == "discovery_result" else 200
+                    self.assertEqual(response.status_code, expected_http, response.text)
                     result = response.json()[result_key]
                     self.assertEqual(result[items_key], [])
                     self.assertEqual(result["status"], "incomplete")
