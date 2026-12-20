@@ -211,7 +211,8 @@
 
   window.dhShareIdentityStoryCard = async function () {
     var payload = window.__dhIdentityStoryPayload || {};
-    var topMatch = payload.topMatch || 'پروفایل فردیت اسب سیاه';
+    var topMatch = payload.topMatch || '';
+    var matchLabel = payload.matchLabel || topMatch;
     var fitPct = payload.fitPct || '';
     var worldsText = payload.worldsText || 'شهر رؤیاها';
     var styleText = payload.styleText || '';
@@ -254,31 +255,44 @@
 
       ctx.fillStyle = '#f0c040';
       ctx.font = '800 38px Vazirmatn, Tahoma, sans-serif';
-      ctx.fillText('✦ اسب سیاه · نقشهٔ فردیت من', 944, 245);
+      ctx.fillText('خلاصهٔ این سفر', 944, 245);
 
+      var y = 340;
       ctx.fillStyle = '#b8b2a4';
-      ctx.font = '600 30px Vazirmatn, Tahoma, sans-serif';
-      ctx.fillText('پیشنهاد هم‌راستا با انگیزه، سبک فکر و ارزش‌های درونی:', 944, 380);
+      ctx.font = '600 28px Vazirmatn, Tahoma, sans-serif';
+      wrapRtlLines(ctx, 'این نتیجه از پاسخ‌های همین سفر ساخته شده و ویژگی ثابت تو نیست.', 820)
+        .slice(0, 3).forEach(function (ln) {
+          ctx.fillText(ln, 944, y);
+          y += 40;
+        });
 
-      ctx.fillStyle = '#fff8eb';
-      ctx.font = '900 68px Vazirmatn, Tahoma, sans-serif';
-      var titleLines = wrapRtlLines(ctx, topMatch, 820);
-      var y = 495;
-      titleLines.slice(0, 2).forEach(function (ln) {
-        ctx.fillText(ln, 944, y);
-        y += 92;
-      });
+      ctx.font = '600 26px Vazirmatn, Tahoma, sans-serif';
+      wrapRtlLines(ctx, 'بر اساس جرقه‌ها، پاسخ‌های راهبردی و ارزش‌های همین سفر.', 820)
+        .slice(0, 2).forEach(function (ln) {
+          ctx.fillText(ln, 944, y + 16);
+          y += 40;
+        });
+      y += 32;
+
+      if (matchLabel) {
+        ctx.fillStyle = '#fff8eb';
+        ctx.font = '900 52px Vazirmatn, Tahoma, sans-serif';
+        wrapRtlLines(ctx, matchLabel, 820).slice(0, 2).forEach(function (ln) {
+          ctx.fillText(ln, 944, y);
+          y += 72;
+        });
+      }
 
       if (fitPct) {
         ctx.fillStyle = colorA;
         ctx.font = '800 46px Vazirmatn, Tahoma, sans-serif';
-        ctx.fillText('هم‌خوانی فردی: ' + fitPct, 944, y + 35);
-        y += 120;
+        ctx.fillText('هم‌خوانی فردی: ' + fitPct, 944, y + 25);
+        y += 100;
       }
 
       var blocks = [
         { k: 'قلمروهای انرژی غالب', v: worldsText },
-        styleText ? { k: 'سبک فکری و حل مسئله', v: styleText } : null,
+        styleText ? { k: 'از پاسخ‌های راهبردی:', v: styleText } : null,
         valueText ? { k: 'قطب‌های ارزشی کلیدی', v: valueText } : null
       ].filter(Boolean);
 
@@ -309,7 +323,7 @@
         var file = new File([blob], 'darkhorse-identity.png', { type: 'image/png' });
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: 'نقشهٔ فردیت من در اسب سیاه',
+            title: 'خلاصهٔ این سفر',
             text: window.__dhShareText || '',
             files: [file]
           });

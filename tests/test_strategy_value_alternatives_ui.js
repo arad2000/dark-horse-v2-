@@ -89,5 +89,5 @@ assert(!emptyBasis.includes('dh-alt-item'), 'no rows when there is nothing to sh
 // The old per-card wiring is gone on purpose; branches keep their own field.
 assert(!app.includes('renderStrategyValueAlternativesHTML(r.strategy_value_alternatives)'));
 assert(app.includes('alternative_paths: isBranch ?'));
-assert(fs.readFileSync('docs/index.html','utf8').includes('&r=289&next-step='));
+assert(fs.readFileSync('docs/index.html','utf8').includes('&r=290&next-step='));
 console.log('PASS S/V results: reasons, scores, unknown/empty/legacy, escaping, coverage, branch isolation');
