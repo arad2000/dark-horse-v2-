@@ -37,7 +37,7 @@ jobs:
           # The alternative selector is stdlib-only, and it decides what the
           # results page shows. Nothing ran its tests before, which is how an
           # OR rule could regress unnoticed.
-          python -m unittest -v tests.test_strategy_value_alternatives
+          python -m unittest -v tests.test_strategy_value_alternatives tests.test_liara_deploy_diagnostics
 
       - name: Build public allowlist from this exact commit
         shell: bash
@@ -81,6 +81,6 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/liara-public"
-          liara deploy --app asbe-siah-web-test --platform static --path . \
-            --api-token "$LIARA_API_TOKEN" --no-app-logs \
-            --message "frontend main ${GITHUB_SHA}"
+          python "$GITHUB_WORKSPACE/scripts/frontend/liara_deploy_with_diagnostics.py" \
+            --app asbe-siah-web-test --platform static --path . \
+            --no-app-logs --message "frontend main ${GITHUB_SHA}"
