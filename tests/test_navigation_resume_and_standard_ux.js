@@ -345,15 +345,20 @@ async function run() {
   sandbox.render();
 
   sandbox.state.majorsResult = {
-    discovered_majors: [
-      {
-        major_name_fa: 'مهندسی کامپیوتر',
-        fit_score: 88,
-        raw_components: { m_score: 90, s_score: 84, v_score: 86 },
-        personalized_description: 'همخوانی بالا با حل مسئله و ساخت سیستم.',
-        evidence: { micro_motives_matched: [{ description: 'طراحی الگوریتم' }] }
-      }
-    ]
+    discovery_result: {
+      status: 'complete',
+      assessment_status: 'ok_with_matches',
+      recommendations: [
+        {
+          major_id: 1,
+          major_name_fa: 'مهندسی کامپیوتر',
+          fit_score: 88,
+          raw_components: { m_score: 90, s_score: 84, v_score: 86 },
+          personalized_description: 'همخوانی بالا با حل مسئله و ساخت سیستم.',
+          evidence: { micro_motives_matched: [{ description: 'طراحی الگوریتم' }] }
+        }
+      ]
+    }
   };
   sandbox.displayResults(sandbox.state.majorsResult, 'majors');
   assert.ok(getEl('app').innerHTML.includes('dh-result-card'), 'Result items must have .dh-result-card');
@@ -366,13 +371,19 @@ async function run() {
         { name: 'گزینه دوم', fit_score: 70, raw_components: { m_score: 80 } },
         { name: 'گزینه اول <نمونه>', fit_score: 88, raw_components: { m_score: 80 } }
       ].slice(0, count);
-      const payload = kind === 'majors' ? { discovered_majors: rows } : { recommended_branches: rows };
+      const payload = kind === 'majors'
+        ? { discovery_result: { assessment_status: count ? 'ok_with_matches' : 'ok_no_matches', recommendations: rows } }
+        : { recommended_branches: rows };
       const before = JSON.stringify(payload);
       sandbox.displayResults(payload, kind);
       const markup = getEl('app').innerHTML;
       const cards = markup.match(/<section class="card dh-surface-card dh-next-small-step"[^]*?<\/section>/g) || [];
       assert.equal(cards.length, count ? 1 : 0, 'Only rank one gets a step; empty results get none');
       assert.equal(JSON.stringify(payload), before, 'No changes to result scores or API data');
+      if (!count && kind === 'majors') {
+        assert.ok(markup.includes('با پاسخ‌های فعلی، پیشنهاد مشخصی'));
+        assert.ok(!markup.includes('هیچ رشته‌ای به آستانه'));
+      }
       if (count) {
         const name = count === 1 ? 'گزینه دوم' : 'گزینه اول &lt;نمونه&gt;';
         assert.ok(cards[0].includes(name), 'Use the escaped name of the top sorted result');
@@ -391,6 +402,31 @@ async function run() {
       assert.ok(!markup.includes('dh-result-hypothesis-note'), 'Item 1 is not part of this PR');
     }
   }
+  const incompletePayload = {
+    discovery_result: {
+      status: 'incomplete',
+      assessment_status: 'incomplete',
+      recommendations: [{
+        major_id: 2,
+        major_name_fa: 'پیشنهاد سالم در ارزیابی ناقص',
+        fit_score: 38.1,
+        raw_components: { m_score: 25, s_score: 50, v_score: 60 }
+      }],
+      incomplete_assessments: [{ reason: 'equal_no_evidence' }]
+    }
+  };
+  sandbox.displayResults(incompletePayload, 'majors');
+  const incompleteMarkup = getEl('app').innerHTML;
+  assert.ok(incompleteMarkup.includes('dh-result-card'), 'Healthy recommendations survive an incomplete assessment');
+  assert.ok(incompleteMarkup.includes('برخی رشته‌ها به‌دلیل نبود شواهد کافی کامل ارزیابی نشدند'));
+  assert.ok(!incompleteMarkup.includes('هیچ رشته‌ای به آستانه'),
+    'Legacy equal_no_evidence alongside a healthy recommendation is not presented as no fit');
+
+  sandbox.displayResults({ discovery_result: { recommendations: [] } }, 'majors');
+  const unknownStatusMarkup = getEl('app').innerHTML;
+  assert.ok(unknownStatusMarkup.includes('وضعیت نتیجه مشخص نیست'));
+  assert.ok(!unknownStatusMarkup.includes('با پاسخ‌های فعلی، پیشنهاد مشخصی'));
+
   const indexCopy = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
   assert.ok(indexCopy.includes('&next-step=phase0-item3-v1'));
   sandbox.displayResults(sandbox.state.majorsResult, 'majors');
