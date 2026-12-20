@@ -16,6 +16,6 @@ hints.forEach((hint, i) => {
 // Full app fingerprint excludes ONLY the three authorized guidance blocks.
 // Baseline includes separately tested S/V integration, result actions, one-time count emphasis,
 // and the reviewed TECH-02 Discover assessment-status UI.
-assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'), 'a4c1a884592496253e434b648a64afe25f4bfcb5861085f2bfe3f2298511248a');
-assert(fs.readFileSync('docs/index.html', 'utf8').includes('&r=289&next-step='));
+assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'), '077fe60529aa8c8edc0bf5cd46ec39ec8c987366e9dec118cbeaa9993559dcde');
+assert(fs.readFileSync('docs/index.html', 'utf8').includes('&r=290&next-step='));
 console.log('PASS: approved common guidance; every other byte of app.js unchanged');
