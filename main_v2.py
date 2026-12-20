@@ -685,13 +685,15 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request, response:
         failed = discovery.get("failed_major_count", 0)
         issues = discovery.get("input_issues", [])
         assessment = discovery.get("assessment_status")
-        if failed or assessment == "partial_engine_failure":
+        if failed:
             assessment, http_status, message = "partial_engine_failure", 500, PROCESSING_MESSAGE
         elif issues or assessment == "incomplete_input" or s_assessment.get("status", "complete") != "complete":
             assessment, http_status, message = "incomplete_input", 422, INPUT_MESSAGE
-        elif incomplete or discovery.get("status") == "incomplete":
-            # Preserve existing non-input incomplete diagnostics, never persist them.
-            assessment, http_status, message = "incomplete", 500, "ارزیابی کامل نشد."
+        elif (incomplete or discovery.get("status") == "incomplete"
+              or assessment in ("incomplete", "partial_engine_failure")):
+            # Keep legacy non-input diagnostics incomplete while retaining healthy results.
+            assessment, http_status = "incomplete", 200
+            message = "ارزیابی انجام شد؛ پیشنهادهای سالم حفظ شده‌اند و برخی رشته‌ها کامل ارزیابی نشدند."
         else:
             assessment = "ok_with_matches" if recommendations else "ok_no_matches"
             http_status = 200
@@ -700,7 +702,11 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request, response:
         if response is not None:
             response.status_code = http_status
         persisted = False
-        if assessment in ("ok_with_matches", "ok_no_matches"):
+        persist_legacy_incomplete = (
+            assessment == "incomplete" and not failed and not issues
+            and s_assessment.get("status", "complete") == "complete"
+        )
+        if assessment in ("ok_with_matches", "ok_no_matches") or persist_legacy_incomplete:
             persisted = _persist_major_results(persisted_session_id, recommendations)
 
         return {
@@ -709,7 +715,7 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request, response:
             "operational_result_persisted": persisted,
             "discovery_result": {
                 "total_matches": len(recommendations),
-                "status": "complete" if http_status == 200 else "incomplete",
+                "status": "incomplete" if assessment == "incomplete" or http_status != 200 else "complete",
                 "assessment_status": assessment,
                 "failed_major_count": failed,
                 "input_issues": issues,

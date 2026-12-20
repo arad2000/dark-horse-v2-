@@ -469,24 +469,41 @@ class BranchMethodMetadataTests(unittest.TestCase):
                     self.assertEqual(score, k / sum(counts))
                     self.assertEqual(len(evidence), k)
 
-    def test_m_paths_and_both_recommendations_ast_match_baseline_except_deleted_metadata(self):
+    def test_m_paths_and_both_recommendations_ast_match_approved_contract(self):
         import ast
         import hashlib
         tree = ast.parse((ROOT / 'dark_horse_engine_v2.py').read_text())
         for node in ast.walk(tree):
             if hasattr(node, 'type_params') and not node.type_params:
                 delattr(node, 'type_params')
-        # Baseline hashes omit only the exact legacy key/value pair. Current source
-        # must omit it, so no broad AST exemption or live calculation can hide here.
+        # Keep exact AST contracts for the unchanged scoring paths and the approved
+        # TECH-01 discovery implementation; no broad exemption or live calculation.
         methods = {node.name: node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+        discovery = methods['discover_individuality']
+
+        total_assignments = [node for node in ast.walk(discovery)
+                             if isinstance(node, ast.Assign)
+                             and any(isinstance(target, ast.Name) and target.id == 'total'
+                                     for target in node.targets)]
+        self.assertEqual(len(total_assignments), 1)
+        expected_total = ast.parse(
+            '0.55 * m_score + 0.30 * v_score + 0.15 * s_score', mode='eval').body
+        self.assertEqual(ast.dump(total_assignments[0].value, include_attributes=False),
+                         ast.dump(expected_total, include_attributes=False))
+        conditions = {ast.dump(node.test, include_attributes=False)
+                      for node in ast.walk(discovery) if isinstance(node, ast.If)}
+        for threshold in ('m_score < 0.15', 'final_score < 30.0'):
+            self.assertIn(ast.dump(ast.parse(threshold, mode='eval').body,
+                                   include_attributes=False), conditions)
+
         expected = {'_active_branch_code_set': 'b3384e0fad22e7a592cbf08a70d4171d81b9120816b28057a81f4b90210f0eae',
          '_compute_branch_m_score': '05c3da1bfdd20f99e952b0df2640f91795140983279d8733b0e51f9561f14c5b',
          '_compute_m_score': '33b72a309b85adc5753fd5d249c4c4c4e71bbf7d6411cdbd966d785e10bcc507',
-         'discover_individuality': '73ab2993fad90c086cfb61ffa1441103fe03037c075a5c400292a3c6493e4787',
+         'discover_individuality': '7c50b4cc45aa020161bc4cda1da1de31871035a65666e3947d527f90163faf09',
          'recommend_school_branch': '04cb1c67efb4b7f8994468d7b5a7a7dd214d4d452e76806eb0edee2d43ba5a57'}
         for name, digest in expected.items():
             self.assertEqual(hashlib.sha256(ast.dump(methods[name], include_attributes=False).encode()).hexdigest(),
-                             digest, name + ' changed beyond approved metadata removal')
+                             digest, name + ' changed beyond approved TECH-01/metadata scope')
 
 
 if __name__ == "__main__":

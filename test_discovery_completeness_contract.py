@@ -57,6 +57,37 @@ class DiscoveryCompletenessTests(unittest.TestCase):
         self.assertEqual([(r["major_id"], r["fit_score"]) for r in rows],
                          [(2, 43.2), (1, 38.1), (3, 34.9)])
 
+    def test_legacy_equal_no_evidence_keeps_healthy_matches_and_persists(self):
+        inputs = (
+            self.payload["micro_motives"],
+            self.payload["sjt_answers"],
+            self.payload["conjoint_choices"],
+        )
+        baseline = self.engine.discover_individuality(*inputs)
+        target_id = baseline["discovered_majors"][0]["major_id"]
+        expected = [(row["major_id"], row["individuality_fit"]["score"])
+                    for row in baseline["discovered_majors"]
+                    if str(row["major_id"]) != str(target_id)]
+        target_key, target = next((key, row) for key, row in self.engine.majors_db.items()
+                                  if str(row["id"]) == str(target_id))
+        flat_strategy = dict(target)
+        flat_strategy["strategy_weights"] = [[.5] * 5 for _ in range(25)]
+
+        with patch.dict(self.engine.majors_db, {target_key: flat_strategy}):
+            response = self.client.post("/api/v2/darkhorse/discover", json=self.payload)
+
+        self.assertEqual(response.status_code, 200, response.text)
+        result = response.json()["discovery_result"]
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual(result["assessment_status"], "incomplete")
+        self.assertEqual(result["failed_major_count"], 0)
+        self.assertEqual(result["input_issues"], [])
+        self.assertEqual([(row["major_id"], row["fit_score"]) for row in result["recommendations"]], expected)
+        self.assertTrue(result["incomplete_assessments"])
+        self.assertEqual(result["incomplete_assessments"][0]["reason"], "equal_no_evidence")
+        self.persist.assert_called_once()
+        self.assertEqual(self.persist.call_args.args[1], result["recommendations"])
+
     def test_gd07_duplicate_evidence(self):
         self.payload["micro_motives"] = [" med-001 ", "MED-001", "MED-002"]
         row, = self.check(200, "ok_with_matches")["recommendations"]
