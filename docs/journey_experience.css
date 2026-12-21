@@ -993,7 +993,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
-  margin: 10px 0 14px;
+  margin: 10px 0 0;
 }
 
 .dh-story-id-pill {
@@ -1004,25 +1004,6 @@
   color: #f5efe2;
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.dh-story-share-btn {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
-  border-radius: 13px;
-  border: 1px solid rgba(240, 192, 64, 0.48);
-  background: rgba(240, 192, 64, 0.14);
-  color: #fff6df;
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background 0.2s ease, transform 0.15s ease;
-}
-
-.dh-story-share-btn:hover {
-  background: rgba(240, 192, 64, 0.24);
 }
 
 @media (prefers-reduced-motion: reduce) {

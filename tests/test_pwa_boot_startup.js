@@ -108,8 +108,8 @@ async function testStartupMarkup() {
   assert.match(shellSource, /commercial_ui\.js\?v=\d+/);
   assert.match(indexSource, /pwa-boot\.js\?v=\d+/);
   assert.match(indexSource, /shell\.css\?v=79&ux=phase4-live-v2(&r=\d+)?" media="print"/);
-  assert.match(indexSource, /journey_experience\.css\?v=3" media="print"/);
-  assert.match(indexSource, /journey_experience\.js\?v=3">/);
+  assert.match(indexSource, /journey_experience\.css\?v=4" media="print"/);
+  assert.match(indexSource, /journey_experience\.js\?v=4">/);
   assert.match(indexSource, /fonts\/Vazirmatn-Variable\.woff2/);
   assert.doesNotMatch(indexSource, /cdn\.jsdelivr\.net/);
   assert.doesNotMatch(indexSource, /home_update_banner_1405/);

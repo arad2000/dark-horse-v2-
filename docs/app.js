@@ -3369,69 +3369,154 @@ async function fetchWithRetry(url, options, maxRetries = 3, captureErrorBody = f
 
 // ==================== DISPLAY RESULTS (نسخه نهایی با UI/UX بهبودیافته) ====================
 
-function renderStrategyValueAlternativesHTML(selection, shownMajors) {
+function renderStrategyValueAlternativesHTML(selections, shownMajors) {
+  const suppliedSelections = Array.isArray(selections) ? selections : (selections ? [selections] : []);
+  const validSelections = suppliedSelections.filter(selection =>
+    selection && selection.method === 'user_strategy_and_value_gt70_v1'
+  );
+  if (!validSelections.length) return '';
+
   const shown = Array.isArray(shownMajors) ? shownMajors : [];
-  const shownIds = new Set(shown.map(m => m && m.major_id).filter(v => v !== null && v !== undefined));
-  const shownNames = new Set(shown.map(m => m && String(m.name || '').trim()).filter(Boolean));
-
-  // The heading promises "except the majors on this page", so the filter is
-  // applied here, on the rows, and not left to the wording.
-  const notOnPage = row => {
-    if (row && row.major_id !== null && row.major_id !== undefined && shownIds.has(row.major_id)) return false;
-    const name = String((row && row.major_name) || '').trim();
-    return !(name && shownNames.has(name));
+  const idKey = value => value === null || value === undefined || String(value).trim() === ''
+    ? ''
+    : String(value).trim();
+  const nameKey = value => {
+    const name = String(value || '');
+    const normalized = typeof name.normalize === 'function' ? name.normalize('NFKC') : name;
+    return normalized.replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
   };
+  const shownIds = new Set(shown.map(major => major && idKey(major.major_id)).filter(Boolean));
+  const shownNames = new Set(shown.map(major => major && nameKey(major.name)).filter(Boolean));
+  const seenIds = new Set();
+  const seenNames = new Set();
+  const candidates = [];
 
-  if (!selection || selection.method !== 'user_strategy_and_value_gt70_v1') {
-    return '<p class="dh-stage-hint">برای این بخش، پیشنهاد مبتنی بر راهبرد و ارزش ثبت نشده است؛ محاسبهٔ تازه لازم است.</p>';
-  }
-  const all = Array.isArray(selection.items) ? selection.items : [];
-  const rows = all.filter(notOnPage).filter(row => row && row.basis && row.basis in {
-    both: 1, strategy: 1, value: 1
-  }).slice(0, 3);
-  const removedCount = all.length - all.filter(notOnPage).length;
-  const labels = {both:'هم‌راستا با پاسخ‌های راهبردی و ارزشی شما', strategy:'هم‌راستا با پاسخ‌های راهبردی شما', value:'هم‌راستا با پاسخ‌های ارزشی شما'};
-  function dimension(label, data) {
-    if (!data || data.status !== 'evaluated' || typeof data.score !== 'number' || !Number.isFinite(data.score)) {
-      return label + ': اطلاعات کافی برای بررسی موجود نیست.';
-    }
-    // Two decimal places for display only; eligibility uses raw backend score.
-    return label + ': ' + escapeHtml(dhFaNum(Number((data.score * 100).toFixed(2)))) + '٪ — ' +
-      (data.qualifies ? 'بالاتر از آستانه' : 'از آستانه عبور نکرده است');
+  function qualifies(dimension) {
+    return !!dimension && dimension.status === 'evaluated' && dimension.qualifies === true &&
+      typeof dimension.score === 'number' && Number.isFinite(dimension.score) &&
+      dimension.score > 0.70 && dimension.score <= 1;
   }
 
-  let html = '<section class="dh-alt-card" aria-label="رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما، به‌جز رشته‌های همین صفحه">' +
-    '<h4>رشته‌های هم‌راستا با پاسخ‌های ارزشی و سبک فکری شما — به‌جز رشته‌های همین صفحه</h4>' +
-    '<p class="dh-alt-basis">فقط بر پایهٔ ۴۰ پاسخ شما: ۲۵ موقعیت «آینه» (سبک فکری) و ۱۵ «دوراهی» (ارزش بنیادی). ' +
-    '<strong>جرقه‌ها در این فهرست نقشی ندارند</strong> و این رشته‌ها با جرقه‌هایت فیلتر نشده‌اند. ' +
-    'رشته‌هایی که پیش‌تر در همین صفحه آمده‌اند اینجا تکرار نمی‌شوند.</p>';
+  // Each displayed major carries its own top-three server list. Merge them,
+  // remove every major already shown, and only then apply this card's limit.
+  validSelections.forEach(selection => {
+    const items = Array.isArray(selection.items) ? selection.items : [];
+    items.forEach(row => {
+      if (!row || row.basis !== 'both' || !qualifies(row.strategy) || !qualifies(row.value)) return;
+      const name = String(row.major_name || '').trim();
+      const normalizedName = nameKey(name);
+      const id = idKey(row.major_id);
+      if (!name || !normalizedName || (id && shownIds.has(id)) || shownNames.has(normalizedName)) return;
+      if ((id && seenIds.has(id)) || seenNames.has(normalizedName)) return;
+      if (id) seenIds.add(id);
+      seenNames.add(normalizedName);
+      candidates.push(row);
+    });
+  });
 
-  if (!rows.length) {
-    html += '<p class="dh-alt-empty">' + (selection.status === 'insufficient_data'
-      ? 'اطلاعات کافی برای بررسی سازگاری این بخش موجود نیست.'
-      : 'در بخش‌های قابل‌بررسی، رشتهٔ دیگری بالاتر از ۷۰٪ پیدا نشد.') + '</p>';
+  // Match the API's existing strongest-weaker-axis ordering without changing scores.
+  candidates.sort((a, b) => {
+    const aMin = Math.min(a.strategy.score, a.value.score);
+    const bMin = Math.min(b.strategy.score, b.value.score);
+    if (aMin !== bMin) return bMin - aMin;
+    const aId = Number(a.major_id);
+    const bId = Number(b.major_id);
+    if (Number.isFinite(aId) && Number.isFinite(bId) && aId !== bId) return aId - bId;
+    return nameKey(a.major_name).localeCompare(nameKey(b.major_name));
+  });
+  const rows = candidates.slice(0, 3);
+  if (!rows.length) return '';
+
+  function isCount(value) {
+    return Number.isSafeInteger(value) && value >= 0;
+  }
+  function hasCompleteCoverage(coverage) {
+    if (!coverage || coverage.incomplete !== false || !isCount(coverage.catalog_count) ||
+        !isCount(coverage.both_dimensions_evaluated) || !isCount(coverage.one_dimension_evaluated) ||
+        !isCount(coverage.neither_dimension_evaluated) || coverage.one_dimension_evaluated !== 0 ||
+        coverage.neither_dimension_evaluated !== 0) return false;
+    const excludedCurrent = coverage.excluded_current_major_id !== null &&
+      coverage.excluded_current_major_id !== undefined && String(coverage.excluded_current_major_id).trim() !== '';
+    const expectedEvaluations = Math.max(0, coverage.catalog_count - (excludedCurrent ? 1 : 0));
+    return coverage.both_dimensions_evaluated === expectedEvaluations;
+  }
+
+  const coverageRecords = validSelections.map(selection => selection.coverage || null);
+  const catalogCounts = Array.from(new Set(coverageRecords
+    .filter(coverage => coverage && isCount(coverage.catalog_count))
+    .map(coverage => coverage.catalog_count)));
+  const catalogCount = catalogCounts.length === 1 ? catalogCounts[0] : null;
+  const coverageDataConsistent = catalogCount !== null && coverageRecords.length === validSelections.length &&
+    coverageRecords.every(coverage => coverage && coverage.catalog_count === catalogCount);
+  const coverageComplete = coverageDataConsistent && coverageRecords.every(hasCompleteCoverage);
+  let coverageCopy;
+  if (coverageComplete) {
+    const evaluated = coverageRecords[0].both_dimensions_evaluated;
+    coverageCopy = 'بررسی داده‌ها کامل بود: از کاتالوگِ ' + escapeHtml(dhFaNum(catalogCount)) +
+      ' رشته‌ای، ' + escapeHtml(dhFaNum(evaluated)) +
+      ' رشتهٔ دیگر در هر دو محور بررسی شدند؛ رشته‌های پیشنهادشده در همین صفحه تکرار نمی‌شوند.';
+  } else if (catalogCount !== null) {
+    coverageCopy = 'کاتالوگِ ' + escapeHtml(dhFaNum(catalogCount)) +
+      ' رشته دارد، اما داده برای بررسی همهٔ آن‌ها کامل نیست؛ این فهرست جامع نیست.';
   } else {
-    html += '<ul class="dh-alt-list">' + rows.map(row => {
-      const evidence = row.evidence || {};
-      const noDiscrimination = evidence.uniform_strategy_rows > 0 || evidence.equal_value_pairs > 0;
-      return '<li class="dh-alt-item">' +
-        '<strong>' + escapeHtml(row.major_name || '') + '</strong>' +
-        '<span class="dh-alt-reason">' + labels[row.basis] + '</span>' +
-        '<details class="dh-alt-score"><summary>نمایش امتیازها</summary>' +
-          '<p>' + dimension('سبک فکری', row.strategy) + '<br>' + dimension('ارزش‌ها', row.value) + '</p>' +
-          (noDiscrimination ? '<small>بخشی از وزن‌های این رشته میان گزینه‌ها تفاوتی ندارند؛ نمرهٔ بالا به‌تنهایی شاهد تمایز قوی نیست.</small>' : '') +
-        '</details></li>';
-    }).join('') + '</ul>';
-    if (removedCount > 0) {
-      html += '<p class="dh-alt-note">' + dhFaNum(removedCount) +
-        ' رشته از این فهرست کنار گذاشته شد چون پیش‌تر در همین صفحه آمده بود.</p>';
-    }
+    coverageCopy = 'پوشش ارزیابی کاتالوگ در دادهٔ دریافتی مشخص نیست؛ بنابراین این فهرست را جامع ندان.';
   }
 
-  if (selection.coverage && selection.coverage.incomplete) {
-    html += '<p class="dh-alt-note">پوشش داده‌ها برای بخشی از کاتالوگ یا پاسخ‌ها کامل نیست؛ موارد نامشخص، ناسازگار محسوب نشده‌اند.</p>';
+  function axis(label, dimension, axisClass) {
+    const percentage = dimension.score * 100;
+    const barWidth = Math.min(100, Math.max(0, percentage)).toFixed(2);
+    const roundedPercentage = Number(percentage.toFixed(2));
+    const scoreLabel = roundedPercentage > 70
+      ? escapeHtml(dhFaNum(roundedPercentage.toFixed(2).replace('.', '٫'))) + '٪'
+      : 'بالاتر از ۷۰٪';
+    const accessibleLabel = escapeHtml(label + '؛ ' + scoreLabel + '؛ شرط نمایش بیش از ۷۰٪ است');
+    return '<div class="dh-alt-axis ' + axisClass + '" role="img" aria-label="' + accessibleLabel + '">' +
+      '<div class="dh-alt-axis-copy"><span>' + label + '</span><strong>' + scoreLabel + '</strong></div>' +
+      '<span class="dh-alt-meter" aria-hidden="true"><span style="width:' + barWidth + '%"></span></span>' +
+      '</div>';
   }
-  return html + '<p class="dh-alt-note">این درصدها سازگاری با پاسخ‌های شماست، نه احتمال قبولی یا تضمین تناسب.</p></section>';
+
+  const list = rows.map((row, index) => {
+    const evidence = row.evidence || {};
+    const limitedDiscrimination = Number(evidence.uniform_strategy_rows) > 0 || Number(evidence.equal_value_pairs) > 0;
+    return '<li class="dh-alt-item">' +
+      '<span class="dh-alt-rank" aria-hidden="true">' + escapeHtml(dhFaNum(index + 1)) + '</span>' +
+      '<div class="dh-alt-item-content">' +
+        '<div class="dh-alt-item-heading"><h4>' + escapeHtml(String(row.major_name || '').trim()) + '</h4>' +
+          '<span class="dh-alt-explore-tag">برای کاوش</span></div>' +
+        '<div class="dh-alt-metrics">' +
+          axis('سبک فکری', row.strategy, 'dh-alt-axis-strategy') +
+          axis('ارزش‌های بنیادی', row.value, 'dh-alt-axis-values') +
+        '</div>' +
+        (limitedDiscrimination
+          ? '<p class="dh-alt-evidence-note">بخشی از وزن‌های این رشته میان گزینه‌ها تمایزی ایجاد نمی‌کند؛ امتیاز بالا به‌تنهایی شاهد تمایز قوی نیست.</p>'
+          : '') +
+      '</div>' +
+    '</li>';
+  }).join('');
+
+  return '<section class="dh-alt-card" aria-labelledby="dh-alt-title" aria-describedby="dh-alt-intro dh-alt-method">' +
+    '<header class="dh-alt-header">' +
+      '<div class="dh-alt-title-row"><span class="dh-alt-emblem" aria-hidden="true">✦</span>' +
+        '<div><p class="dh-alt-eyebrow">یک زاویهٔ تازه برای کنجکاوی</p>' +
+          '<h3 id="dh-alt-title">گزینه‌های جایگزین برای کاوش</h3></div></div>' +
+      '<p class="dh-alt-intro" id="dh-alt-intro">این رشته‌ها جزو پیشنهادهای اصلی همین صفحه نیستند؛ شاید نقطهٔ شروعی برای پرس‌وجو و آشنایی بیشتر باشند.</p>' +
+    '</header>' +
+    '<div class="dh-alt-method" id="dh-alt-method">' +
+      '<div class="dh-alt-method-copy"><span class="dh-alt-method-label">مبنای این سرنخ</span>' +
+        '<p>بر پایهٔ ۴۰ پاسخ همین سفر: ۲۵ موقعیت «آینه» برای سبک فکری و ۱۵ «دوراهی» برای ارزش‌های بنیادی.</p>' +
+        '<p class="dh-alt-sparks-note">جرقه‌ها در انتخاب این گزینه‌ها نقشی ندارند.</p></div>' +
+      '<div class="dh-alt-thresholds" role="group" aria-label="شرط نمایش: هر دو محور باید جداگانه از ۷۰ درصد بیشتر باشند">' +
+        '<span><strong>سبک فکری</strong><b>بیش از ۷۰٪</b></span>' +
+        '<span><strong>ارزش‌های بنیادی</strong><b>بیش از ۷۰٪</b></span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="dh-alt-list-heading"><h4>گزینه‌هایی که از هر دو فیلتر گذشته‌اند</h4>' +
+      '<span>حداکثر ۳ گزینه</span></div>' +
+    '<ul class="dh-alt-list">' + list + '</ul>' +
+    '<p class="dh-alt-coverage" role="note">' + coverageCopy + '</p>' +
+    '<p class="dh-alt-caveat"><strong>برای کاوش، نه تصمیم قطعی:</strong> این درصدها فقط هم‌خوانی محاسباتی با پاسخ‌های همین آزمون را نشان می‌دهند؛ نه احتمال موفقیت‌اند و نه تضمین تناسب.</p>' +
+    '</section>';
 }
 
 // ==================== توضیح مشاوره‌ای (Cloudflare Workers AI) ====================
@@ -3613,7 +3698,6 @@ function displayResults(data, type, httpStatus = 200) {
 
   // ===== ۴. تحلیل سبک شخصی =====
   const strategyStyle = state.strategyAnswers.length >= 15 ? analyzeStrategyStyle(state.strategyAnswers) : null;
-  const valueStyle = state.valueAnswers.length >= 5 ? analyzeValueStyle(state.valueAnswers) : null;
 
       // پس از دیدن نتایج، نشست «تمام‌شده» محسوب می‌شود
   // تا «شروع دوباره» تیک‌های قبلی را نیاورد؛ فقط سفر ناتمام قابل ادامه است
@@ -3644,22 +3728,9 @@ function displayResults(data, type, httpStatus = 200) {
   };
 
   const worldMix = dhComputeWorldSparkMix();
-  const cA = worldMix[0] ? worldMix[0].theme.color : '#f0c040';
-  const cB = worldMix[1] ? worldMix[1].theme.color : '#38bdf8';
   const sA = worldMix[0] ? worldMix[0].theme.selected : 'rgba(240, 192, 64, 0.22)';
   const sB = worldMix[1] ? worldMix[1].theme.selected : 'rgba(56, 189, 248, 0.18)';
   const topHeroMatch = matched.length > 0 ? matched[0] : null;
-  const topWorldsText = worldMix.slice(0, 3).map(m => `${m.theme.title} (${dhFaNum(m.pct)}٪)`).join(' · ') || 'شهر رؤیاها';
-  window.__dhIdentityStoryPayload = {
-    topMatch: topHeroMatch ? topHeroMatch.name : (isBranch ? 'پروفایل هدایت تحصیلی' : ''),
-    matchLabel: topHeroMatch && !isBranch ? 'نزدیک‌ترین رشته به جواب‌های تو: ' + topHeroMatch.name : '',
-    fitPct: topHeroMatch ? (dhFaNum(Math.round(topHeroMatch.fit_score || 0)) + '٪') : '',
-    worldsText: topWorldsText,
-    styleText: strategyStyle ? strategyStyle.style : '',
-    valueText: valueStyle ? valueStyle.summary : '',
-    colorA: cA,
-    colorB: cB
-  };
 
   let html = progressHTML('results') + `
     <div class="dh-stage-head">
@@ -3676,7 +3747,6 @@ function displayResults(data, type, httpStatus = 200) {
         ${worldMix.slice(0, 3).map(m => `<span class="dh-story-id-pill" style="border-color:${m.theme.border};color:${m.theme.color};">${escapeHtml(m.theme.title)} · ${dhFaNum(m.pct)}٪</span>`).join('')}
         ${strategyStyle ? `<span class="dh-story-id-pill">سبک فکری تو در این آزمون: ${escapeHtml(strategyStyle.style)}</span>` : ''}
       </div>
-      <button type="button" class="dh-story-share-btn" onclick="if(window.dhShareIdentityStoryCard){window.dhShareIdentityStoryCard()}else if(window.dhCopyShare){window.dhCopyShare()}">فرستادن این نتیجه</button>
     </div>
 
     <p class="dh-result-oneline" style="text-align:center;">بر اساس جرقه‌ها، پاسخ‌های راهبردی و ارزش‌های همین سفر.</p>
@@ -3864,17 +3934,13 @@ function displayResults(data, type, httpStatus = 200) {
     });
   }
 
-  // One card, once. The selector answers a question about the learner's forty
-  // answers, not about any single major, so it is not repeated per result.
+  // One card, once. Each displayed major carries its own server-side top-three
+  // list; merge them, remove all on-page majors, then keep up to three genuine
+  // alternatives. The renderer returns nothing when that leaves no rows.
   if (!isBranch && matched.length > 0) {
-    // The card must not repeat anything already on this page. The selector is
-    // asked about the first suggestion (it excludes that one itself); every other
-    // major shown here is filtered out below, and the heading says so.
     const shownMajors = matched.map(m => ({ major_id: m.major_id, name: m.name })).filter(m => m.name);
-    const svSource = matched[0];
-    const svCard = svSource
-      ? renderStrategyValueAlternativesHTML(svSource.strategy_value_alternatives, shownMajors)
-      : '';
+    const svSelections = matched.map(m => m.strategy_value_alternatives).filter(Boolean);
+    const svCard = renderStrategyValueAlternativesHTML(svSelections, shownMajors);
     if (svCard) html += svCard;
   }
 

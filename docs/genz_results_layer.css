@@ -158,59 +158,247 @@
 }
 
 
-/* One standalone card: the forty answers on their own, not a property of a major. */
+/* A distinct exploration card: attractive, but careful not to imply a validated fit. */
 #app .dh-alt-card {
-  margin: 18px 0 8px;
-  padding: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 16px;
-  background: #151824;
+  position: relative;
+  overflow: hidden;
+  margin: 20px 0 12px;
+  padding: clamp(16px, 4vw, 22px);
+  border: 1px solid rgba(240, 192, 64, 0.24);
+  border-radius: 20px;
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgba(240, 192, 64, 0.10), transparent 72%),
+    radial-gradient(70% 60% at 0% 100%, rgba(86, 199, 193, 0.07), transparent 74%),
+    linear-gradient(150deg, #191d2b 0%, #12151f 100%);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.26);
   text-align: right;
 }
-#app .dh-alt-card h4 {
-  margin: 0 0 8px;
+#app .dh-alt-header { margin-bottom: 15px; }
+#app .dh-alt-title-row { display: flex; align-items: center; gap: 11px; }
+#app .dh-alt-emblem {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(240, 192, 64, 0.38);
+  border-radius: 14px;
+  background: rgba(240, 192, 64, 0.11);
+  color: #f5d472;
+  font-size: 1.25rem;
+}
+#app .dh-alt-eyebrow {
+  margin: 0 0 1px;
+  color: #c8ae68;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+#app .dh-alt-card .dh-alt-title-row h3 {
+  margin: 0;
+  color: #fff4d8;
+  font-size: 1.08rem;
+  font-weight: 900;
+  line-height: 1.55;
+}
+#app .dh-alt-intro {
+  margin: 10px 0 0;
+  color: #c9c3b6;
+  font-size: 0.84rem;
+  line-height: 1.9;
+}
+#app .dh-alt-method {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(205px, .72fr);
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 15px;
+  background: rgba(9, 12, 20, 0.42);
+}
+#app .dh-alt-method-label {
+  display: inline-block;
+  margin-bottom: 4px;
   color: #f0d58c;
-  font-size: 1rem;
+  font-size: 0.75rem;
+  font-weight: 850;
+}
+#app .dh-alt-method-copy p {
+  margin: 0;
+  color: #c4beaf;
+  font-size: 0.79rem;
+  line-height: 1.85;
+}
+#app .dh-alt-method-copy p.dh-alt-sparks-note {
+  margin-top: 3px;
+  color: #9d988c;
+  font-size: 0.73rem;
+}
+#app .dh-alt-thresholds { display: grid; gap: 6px; }
+#app .dh-alt-thresholds > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #e2ddcf;
+  font-size: 0.72rem;
+}
+#app .dh-alt-thresholds strong { font-weight: 700; }
+#app .dh-alt-thresholds b {
+  flex: 0 0 auto;
+  color: #f5d472;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+#app .dh-alt-list-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+#app .dh-alt-card .dh-alt-list-heading h4 {
+  margin: 0;
+  color: #ece6d9;
+  font-size: 0.84rem;
   font-weight: 800;
   line-height: 1.7;
 }
-#app .dh-alt-basis {
-  margin: 0 0 12px;
-  color: #b8b2a4;
-  font-size: 0.82rem;
-  line-height: 1.9;
+#app .dh-alt-list-heading > span {
+  flex: 0 0 auto;
+  color: #8f8878;
+  font-size: 0.69rem;
 }
-#app .dh-alt-basis strong { color: #e8e2d6; font-weight: 700; }
-#app .dh-alt-list { margin: 0; padding: 0; list-style: none; }
+#app .dh-alt-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 #app .dh-alt-item {
-  padding: 10px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
 }
-#app .dh-alt-item:first-child { border-top: 0; padding-top: 0; }
-#app .dh-alt-item > strong {
-  display: block;
+#app .dh-alt-rank {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(240, 192, 64, 0.24);
+  border-radius: 10px;
+  background: rgba(240, 192, 64, 0.08);
+  color: #f0d58c;
+  font-size: 0.76rem;
+  font-weight: 850;
+}
+#app .dh-alt-item-content { min-width: 0; }
+#app .dh-alt-item-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 9px;
+}
+#app .dh-alt-card .dh-alt-item-heading h4 {
+  min-width: 0;
+  margin: 0;
   color: #f5efe2;
-  font-size: 0.96rem;
-  font-weight: 700;
-  margin-bottom: 2px;
+  font-size: 0.91rem;
+  font-weight: 800;
+  line-height: 1.65;
 }
-#app .dh-alt-reason {
+#app .dh-alt-explore-tag {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border: 1px solid rgba(86, 199, 193, 0.22);
+  border-radius: 999px;
+  background: rgba(86, 199, 193, 0.08);
+  color: #a8ddd8;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+#app .dh-alt-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+#app .dh-alt-axis {
+  min-width: 0;
+  padding: 8px 9px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  background: rgba(8, 11, 18, 0.4);
+}
+#app .dh-alt-axis-copy { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#app .dh-alt-axis-copy > span { color: #aaa597; font-size: 0.69rem; line-height: 1.6; }
+#app .dh-alt-axis-copy > strong { color: #e6e1d5; font-size: 0.71rem; font-weight: 800; white-space: nowrap; }
+#app .dh-alt-axis-strategy .dh-alt-axis-copy > strong { color: #8cdbd5; }
+#app .dh-alt-axis-values .dh-alt-axis-copy > strong { color: #d4bbff; }
+#app .dh-alt-meter {
+  position: relative;
   display: block;
-  color: #9d988c;
-  font-size: 0.78rem;
+  height: 5px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10);
+  direction: rtl;
+}
+#app .dh-alt-meter::after {
+  position: absolute;
+  z-index: 2;
+  top: -2px;
+  right: 70%;
+  width: 2px;
+  height: 9px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.8);
+  content: "";
+}
+#app .dh-alt-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #56c7c1;
+}
+#app .dh-alt-axis-values .dh-alt-meter > span { background: #b999ef; }
+#app .dh-alt-evidence-note {
+  margin: 7px 0 0;
+  color: #bba983;
+  font-size: 0.69rem;
   line-height: 1.8;
 }
-#app .dh-alt-score { margin-top: 6px; }
-#app .dh-alt-score > summary {
-  list-style: none;
-  cursor: pointer;
-  color: #8f8878;
-  font-size: 0.75rem;
-  border-bottom: 1px dotted rgba(143, 136, 120, 0.5);
-  display: inline-block;
+#app .dh-alt-coverage {
+  margin: 12px 0 0;
+  padding: 9px 11px;
+  border-right: 2px solid rgba(240, 192, 64, 0.42);
+  border-radius: 8px;
+  background: rgba(240, 192, 64, 0.045);
+  color: #b7b0a2;
+  font-size: 0.73rem;
+  line-height: 1.85;
 }
-#app .dh-alt-score > summary::-webkit-details-marker { display: none; }
-#app .dh-alt-score p { margin: 6px 0 0; color: #c9c2b2; font-size: 0.78rem; line-height: 1.9; }
-#app .dh-alt-score small { color: #8f8878; font-size: 0.74rem; line-height: 1.8; }
-#app .dh-alt-empty { margin: 0 0 8px; color: #b8b2a4; font-size: 0.83rem; line-height: 1.9; }
-#app .dh-alt-note { margin: 8px 0 0; color: #8f8878; font-size: 0.74rem; line-height: 1.85; }
+#app .dh-alt-caveat {
+  margin: 9px 0 0;
+  color: #a39d8f;
+  font-size: 0.73rem;
+  line-height: 1.85;
+}
+#app .dh-alt-caveat strong { color: #ddd4c3; font-weight: 800; }
+@media (max-width: 560px) {
+  #app .dh-alt-method { grid-template-columns: 1fr; }
+}
+@media (max-width: 400px) {
+  #app .dh-alt-item { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; padding: 10px 8px; }
+  #app .dh-alt-rank { width: 27px; height: 27px; }
+  #app .dh-alt-metrics { gap: 5px; }
+  #app .dh-alt-axis { padding: 7px 6px 6px; }
+  #app .dh-alt-axis-copy > span { font-size: 0.65rem; }
+  #app .dh-alt-axis-copy > strong { font-size: 0.67rem; }
+  #app .dh-alt-item-heading { gap: 5px; }
+  #app .dh-alt-explore-tag { padding: 2px 6px; font-size: 0.62rem; }
+}
