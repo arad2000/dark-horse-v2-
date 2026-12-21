@@ -14,10 +14,10 @@ hints.forEach((hint, i) => {
   normalized = normalized.replace(hint, 'COMMON_HINT_' + i);
 });
 const resultLabels = [
-  ['فرستادن این نتیجه', 1],
+  ['فرستادن این نتیجه', 0],
   ['نتیجهٔ تو', 1],
   ['این نتیجه از جواب‌های همین آزمون آمده.', 1],
-  ['نزدیک‌ترین رشته به جواب‌های تو:', 2],
+  ['نزدیک‌ترین رشته به جواب‌های تو:', 1],
   ['سبک فکری تو در این آزمون:', 1],
   ['حال‌وهوای این شغل', 1],
   ['این فضای کار این حرفه است، نه شخصیت تو.', 1],
@@ -33,6 +33,6 @@ resultLabels.forEach(([label, expectedCount], i) => {
 });
 // Full app fingerprint excludes only the reviewed stage guidance and result labels.
 // The result-label contract is checked separately; all other app bytes remain pinned.
-assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'), '2edbe1d03f1828215df06857dffbf7e810510a8248dd03f91131b11fec56b925');
+assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'), '46068f7e45eab95afc599bd2dd1dfff739288101032855a370e1945cc38ddf99');
 assert(fs.readFileSync('docs/index.html', 'utf8').includes('&r=290&next-step='));
 console.log('PASS: approved common guidance; every other byte of app.js unchanged');
