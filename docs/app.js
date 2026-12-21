@@ -3652,7 +3652,7 @@ function displayResults(data, type, httpStatus = 200) {
   const topWorldsText = worldMix.slice(0, 3).map(m => `${m.theme.title} (${dhFaNum(m.pct)}٪)`).join(' · ') || 'شهر رؤیاها';
   window.__dhIdentityStoryPayload = {
     topMatch: topHeroMatch ? topHeroMatch.name : (isBranch ? 'پروفایل هدایت تحصیلی' : ''),
-    matchLabel: topHeroMatch && !isBranch ? 'نزدیک‌ترین رشته در این محاسبه: ' + topHeroMatch.name : '',
+    matchLabel: topHeroMatch && !isBranch ? 'نزدیک‌ترین رشته به جواب‌های تو: ' + topHeroMatch.name : '',
     fitPct: topHeroMatch ? (dhFaNum(Math.round(topHeroMatch.fit_score || 0)) + '٪') : '',
     worldsText: topWorldsText,
     styleText: strategyStyle ? strategyStyle.style : '',
@@ -3664,19 +3664,19 @@ function displayResults(data, type, httpStatus = 200) {
   let html = progressHTML('results') + `
     <div class="dh-stage-head">
       <h2 class="dh-stage-title">${isBranch ? 'نتیجه هدایت تحصیلی' : 'نتیجه انتخاب رشته'}</h2>
-      <p class="dh-stage-hint">این نتیجه از پاسخ‌های همین سفر ساخته شده و ویژگی ثابت تو نیست.</p>
+      <p class="dh-stage-hint">این نتیجه از جواب‌های همین آزمون آمده.</p>
     </div>
     <div class="dh-story-id-card" style="--dh-id-a:${sA};--dh-id-b:${sB}">
       <div class="dh-story-id-top">
-        <span class="dh-story-id-brand">خلاصهٔ این سفر</span>
+        <span class="dh-story-id-brand">نتیجهٔ تو</span>
         <span style="font-size:.76rem;color:#d6d1c4;font-weight:700;">${dhFaNum(state.likedCodes.length)} جرقه</span>
       </div>
-      ${topHeroMatch ? `<div class="dh-story-id-match">${isBranch ? `هم‌سوترين مسیر با تو: ${escapeHtml(topHeroMatch.name)} (${dhFaNum(Math.round(topHeroMatch.fit_score || 0))}٪)` : `نزدیک‌ترین رشته در این محاسبه: ${escapeHtml(topHeroMatch.name)}`}</div>` : (isBranch ? `<div class="dh-story-id-match">نقشهٔ انرژی درونی تو</div>` : '')}
+      ${topHeroMatch ? `<div class="dh-story-id-match">${isBranch ? `هم‌سوترين مسیر با تو: ${escapeHtml(topHeroMatch.name)} (${dhFaNum(Math.round(topHeroMatch.fit_score || 0))}٪)` : `نزدیک‌ترین رشته به جواب‌های تو: ${escapeHtml(topHeroMatch.name)}`}</div>` : (isBranch ? `<div class="dh-story-id-match">نقشهٔ انرژی درونی تو</div>` : '')}
       <div class="dh-story-id-pills">
         ${worldMix.slice(0, 3).map(m => `<span class="dh-story-id-pill" style="border-color:${m.theme.border};color:${m.theme.color};">${escapeHtml(m.theme.title)} · ${dhFaNum(m.pct)}٪</span>`).join('')}
-        ${strategyStyle ? `<span class="dh-story-id-pill">از پاسخ‌های راهبردی: ${escapeHtml(strategyStyle.style)}</span>` : ''}
+        ${strategyStyle ? `<span class="dh-story-id-pill">سبک فکری تو در این آزمون: ${escapeHtml(strategyStyle.style)}</span>` : ''}
       </div>
-      <button type="button" class="dh-story-share-btn" onclick="if(window.dhShareIdentityStoryCard){window.dhShareIdentityStoryCard()}else if(window.dhCopyShare){window.dhCopyShare()}">دانلود خلاصهٔ این سفر</button>
+      <button type="button" class="dh-story-share-btn" onclick="if(window.dhShareIdentityStoryCard){window.dhShareIdentityStoryCard()}else if(window.dhCopyShare){window.dhCopyShare()}">فرستادن این نتیجه</button>
     </div>
 
     <p class="dh-result-oneline" style="text-align:center;">بر اساس جرقه‌ها، پاسخ‌های راهبردی و ارزش‌های همین سفر.</p>
@@ -3794,28 +3794,28 @@ function displayResults(data, type, httpStatus = 200) {
 
           ${!isBranch && r.archetype ? `
             <div style="background:#131621;border:1px solid rgba(240,192,64,.28);border-radius:12px;padding:13px;margin:12px 0;text-align:right;">
-              <div style="font-size:0.8rem;color:#f0c040;font-weight:700;margin-bottom:4px;">تصویر این حرفه</div>
+              <div style="font-size:0.8rem;color:#f0c040;font-weight:700;margin-bottom:4px;">حال‌وهوای این رشته</div>
               <div style="font-size:1.08rem;font-weight:800;color:#f5efe2;margin-bottom:4px;">${escapeHtml(r.archetype.archetype || '')}</div>
-              <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:4px;">وصف این رشته است، نه تیپ تو.</div>
+              <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:4px;">این حال‌وهوای خود رشته است، نه شخصیت تو.</div>
               ${r.archetype.identity_sentence ? `<div style="font-size:0.86rem;color:#d6d1c4;line-height:1.8;">${escapeHtml(r.archetype.identity_sentence)}</div>` : ''}
             </div>` : ''}
 
           ${!isBranch && r.fulfillment_source ? `
             <div style="background:#131621;border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:12px;margin:10px 0;">
-              <div style="color:#f0c040;font-weight:700;font-size:0.82rem;margin-bottom:4px;">نمونه‌ای از رضایت در این حرفه</div>
-              <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:4px;">از پروفایل رشته است، نه رضایت تو.</div>
+              <div style="color:#f0c040;font-weight:700;font-size:0.82rem;margin-bottom:4px;">یک لحظهٔ خوش این کار</div>
+              <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:4px;">این جمله دربارهٔ کسی است که این رشته را خوانده، نه دربارهٔ خود تو.</div>
               <div style="color:#d6d1c4;font-size:0.88rem;line-height:1.85;">${escapeHtml(r.fulfillment_source)}</div>
             </div>` : ''}
 
           ${!isBranch && r.archetype && ((r.archetype.dominant_traits && r.archetype.dominant_traits.length) || (r.archetype.dominant_values && r.archetype.dominant_values.length)) ? `
             <div style="margin:10px 0;">
               ${r.archetype.dominant_traits && r.archetype.dominant_traits.length ? `
-                <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:5px;">هم‌راستا با پاسخ‌های راهبردی تو</div>
+                <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:5px;">از جواب‌های بخش سبک کار</div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
                   ${r.archetype.dominant_traits.map(t => `<span style="background:#131621;border:1px solid rgba(255,255,255,.10);padding:3px 10px;border-radius:999px;font-size:0.79rem;color:#e6e1d5;">${escapeHtml(t)}</span>`).join('')}
                 </div>` : ''}
               ${r.archetype.dominant_values && r.archetype.dominant_values.length ? `
-                <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:5px;">هم‌راستا با انتخاب‌های ارزشی تو</div>
+                <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:5px;">از انتخاب‌های بخش ارزش‌ها</div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;">
                   ${r.archetype.dominant_values.map(v => `<span style="background:#131621;border:1px solid rgba(255,255,255,.10);padding:3px 10px;border-radius:999px;font-size:0.79rem;color:#e6e1d5;">${escapeHtml(v)}</span>`).join('')}
                 </div>` : ''}
