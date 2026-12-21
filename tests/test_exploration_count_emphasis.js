@@ -29,13 +29,27 @@ assert(css.includes('@media (prefers-reduced-motion: reduce)'));
 assert(css.includes('animation: none !important; transform: none !important;'));
 assert(!helper.includes('innerHTML'));
 // Lock every other app byte, including count labels, card renderer, scoring,
-// alternatives, profile, quota and all selection handlers, with the alternatives-basis copy added to the results renderer (display only).
+// alternatives, profile, quota and all selection handlers. Only the approved
+// Gate-2A result copy and the separately tested count-emphasis code are excluded.
 let normalized=app.slice(0,start)+app.slice(end);
 for(const stage of ['realm','subRealm','narrowPath']){
  const call="\n"+(stage==='realm'?'    ':'  ')+"dhEmphasizeExplorationCounts('"+stage+"');";
  assert.equal(normalized.split(call).length-1,1);normalized=normalized.replace(call,'');
 }
-assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'),'f8ce8a2cc8ae53faf82a7b45cecc111279c2fde2b332f464e7dfd12d268cff9b');
+const resultLabels=[
+ 'حال‌وهوای این شغل',
+ 'این فضای کار این حرفه است، نه شخصیت تو.',
+ 'یک لحظهٔ خوش این شغل',
+ 'این توصیف از تجربهٔ شغلی این حرفه است، نه دربارهٔ تو.',
+ 'از سبک فکری شما، این ویژگی‌ها با این شغل هم‌خوانی دارد',
+ 'از ارزش‌های بنیادی شما، این ویژگی‌ها با این شغل تناسب دارد'
+];
+resultLabels.forEach((label,i)=>{
+ assert.equal(normalized.split(label).length-1,1,`Gate-2A result label ${i} appears once`);
+ normalized=normalized.split(label).join('RESULT_LABEL_'+i);
+});
+assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'),'0bdf1f9bd240641d8f3f03091bc6e76d672658094a53fe41e32cb6db9f106ade');
 const html=fs.readFileSync('docs/index.html','utf8');
 assert(html.includes('journey_experience.css?v=3'));assert(html.includes('&r=290&next-step='));
+assert(html.includes('&shuffle-v1=1&gate-2a=1'));
 console.log('PASS count emphasis: once/stage/app-load, no replay, reduced motion, safe fallback, no persistence; all other app bytes unchanged');

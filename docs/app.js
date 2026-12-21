@@ -3794,28 +3794,28 @@ function displayResults(data, type, httpStatus = 200) {
 
           ${!isBranch && r.archetype ? `
             <div style="background:#131621;border:1px solid rgba(240,192,64,.28);border-radius:12px;padding:13px;margin:12px 0;text-align:right;">
-              <div style="font-size:0.8rem;color:#f0c040;font-weight:700;margin-bottom:4px;">حال‌وهوای این رشته</div>
+              <div style="font-size:0.8rem;color:#f0c040;font-weight:700;margin-bottom:4px;">حال‌وهوای این شغل</div>
               <div style="font-size:1.08rem;font-weight:800;color:#f5efe2;margin-bottom:4px;">${escapeHtml(r.archetype.archetype || '')}</div>
-              <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:4px;">این حال‌وهوای خود رشته است، نه شخصیت تو.</div>
+              <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:4px;">این فضای کار این حرفه است، نه شخصیت تو.</div>
               ${r.archetype.identity_sentence ? `<div style="font-size:0.86rem;color:#d6d1c4;line-height:1.8;">${escapeHtml(r.archetype.identity_sentence)}</div>` : ''}
             </div>` : ''}
 
           ${!isBranch && r.fulfillment_source ? `
             <div style="background:#131621;border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:12px;margin:10px 0;">
-              <div style="color:#f0c040;font-weight:700;font-size:0.82rem;margin-bottom:4px;">یک لحظهٔ خوش این کار</div>
-              <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:4px;">این جمله دربارهٔ کسی است که این رشته را خوانده، نه دربارهٔ خود تو.</div>
+              <div style="color:#f0c040;font-weight:700;font-size:0.82rem;margin-bottom:4px;">یک لحظهٔ خوش این شغل</div>
+              <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:4px;">این توصیف از تجربهٔ شغلی این حرفه است، نه دربارهٔ تو.</div>
               <div style="color:#d6d1c4;font-size:0.88rem;line-height:1.85;">${escapeHtml(r.fulfillment_source)}</div>
             </div>` : ''}
 
           ${!isBranch && r.archetype && ((r.archetype.dominant_traits && r.archetype.dominant_traits.length) || (r.archetype.dominant_values && r.archetype.dominant_values.length)) ? `
             <div style="margin:10px 0;">
               ${r.archetype.dominant_traits && r.archetype.dominant_traits.length ? `
-                <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:5px;">از جواب‌های بخش سبک کار</div>
+                <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:5px;">از سبک فکری شما، این ویژگی‌ها با این شغل هم‌خوانی دارد</div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
                   ${r.archetype.dominant_traits.map(t => `<span style="background:#131621;border:1px solid rgba(255,255,255,.10);padding:3px 10px;border-radius:999px;font-size:0.79rem;color:#e6e1d5;">${escapeHtml(t)}</span>`).join('')}
                 </div>` : ''}
               ${r.archetype.dominant_values && r.archetype.dominant_values.length ? `
-                <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:5px;">از انتخاب‌های بخش ارزش‌ها</div>
+                <div style="font-size:0.82rem;color:#b8b2a4;margin-bottom:5px;">از ارزش‌های بنیادی شما، این ویژگی‌ها با این شغل تناسب دارد</div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;">
                   ${r.archetype.dominant_values.map(v => `<span style="background:#131621;border:1px solid rgba(255,255,255,.10);padding:3px 10px;border-radius:999px;font-size:0.79rem;color:#e6e1d5;">${escapeHtml(v)}</span>`).join('')}
                 </div>` : ''}
