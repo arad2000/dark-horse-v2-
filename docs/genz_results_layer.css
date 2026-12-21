@@ -1,4 +1,4 @@
-/* Dark Horse — Gen Z Results Layer v3 (Standard Accessible Palette) */
+/* Dark Horse — Gen Z Results Layer v4 (Standard Accessible Palette) */
 :root {
   --dh-rz-card-bg: #171a25;
   --dh-rz-card-border: rgba(255, 255, 255, 0.08);
@@ -44,21 +44,31 @@
 
 #app .dh-result-sparks-wrap {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
   margin-top: 8px;
 }
 
 #app .dh-result-spark-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 9px 12px;
+  border-radius: 14px;
   background: rgba(240, 192, 64, 0.10);
   border: 1px solid rgba(240, 192, 64, 0.24);
   color: #f3dfb0;
-  font-size: 0.77rem;
-  line-height: 1.5;
+  font-size: 0.82rem;
+  line-height: 1.8;
+  text-align: right;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 #app .dh-bar-row {
