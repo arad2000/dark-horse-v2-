@@ -3806,7 +3806,7 @@ function displayResults(data, type, httpStatus = 200) {
       let sparkPillsHtml = '';
       if (microMatch.length > 0) {
         const pills = microMatch.slice(0, 3)
-          .map(m => `<span class="dh-result-spark-pill">${escapeHtml(m.description || m.code || m)}</span>`)
+          .map(m => `<div class="dh-result-spark-pill">${escapeHtml(m.description || m.code || m)}</div>`)
           .join('');
         sparkPillsHtml = `<div style="margin:10px 0;">
           <div style="font-size:0.8rem;color:#b8b2a4;margin-bottom:5px;">جرقه‌های مشترک شاخص:</div>

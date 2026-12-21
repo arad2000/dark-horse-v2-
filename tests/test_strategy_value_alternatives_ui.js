@@ -133,7 +133,8 @@ assert(!app.includes('renderStrategyValueAlternativesHTML(svSource.strategy_valu
 assert(!app.includes('class="dh-alt-empty"'), 'the empty-state card is removed');
 assert(css.includes('#app .dh-alt-card') && css.includes('#app .dh-alt-thresholds'), 'card visual styles are present');
 assert(css.includes('@media (max-width: 560px)'), 'method panel adapts to narrow screens');
-assert(index.includes('genz_results_layer.css?v=ux-v7'), 'the redesigned card CSS has a fresh cache key');
-assert(index.includes('&result-alt=1'), 'the results renderer has a fresh cache key');
+assert(index.includes('genz_results_layer.css?v=ux-v8'), 'the redesigned card CSS has a fresh cache key');
+assert(index.includes('&result-alt=1'), 'the alternatives renderer has a fresh cache key');
+assert(index.includes('&result-sparks=1'), 'result spark wrapping has a fresh cache key');
 assert(index.includes('journey_experience.css?v=4'), 'the removed story action CSS has a fresh cache key');
 console.log('PASS S/V results: hide-on-empty, strict dual thresholds, filtering before cap, coverage disclosure, responsive card');
