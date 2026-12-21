@@ -13,9 +13,26 @@ hints.forEach((hint, i) => {
   assert.equal(app.split(hint).length - 1, 1, 'Each approved stage hint appears once');
   normalized = normalized.replace(hint, 'COMMON_HINT_' + i);
 });
-// Full app fingerprint excludes ONLY the three authorized guidance blocks.
-// Baseline includes separately tested S/V integration, result actions, one-time count emphasis,
-// and the reviewed TECH-02 Discover assessment-status UI.
-assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'), '077fe60529aa8c8edc0bf5cd46ec39ec8c987366e9dec118cbeaa9993559dcde');
+const resultLabels = [
+  ['فرستادن این نتیجه', 1],
+  ['نتیجهٔ تو', 1],
+  ['این نتیجه از جواب‌های همین آزمون آمده.', 1],
+  ['نزدیک‌ترین رشته به جواب‌های تو:', 2],
+  ['سبک فکری تو در این آزمون:', 1],
+  ['حال‌وهوای این رشته', 1],
+  ['این حال‌وهوای خود رشته است، نه شخصیت تو.', 1],
+  ['یک لحظهٔ خوش این کار', 1],
+  ['این جمله دربارهٔ کسی است که این رشته را خوانده، نه دربارهٔ خود تو.', 1],
+  ['از جواب‌های بخش سبک کار', 1],
+  ['از انتخاب‌های بخش ارزش‌ها', 1]
+];
+resultLabels.forEach(([label, expectedCount], i) => {
+  const count = normalized.split(label).length - 1;
+  assert.equal(count, expectedCount, `Approved result label appears ${expectedCount} time(s)`);
+  normalized = normalized.split(label).join('RESULT_LABEL_' + i);
+});
+// Full app fingerprint excludes only the reviewed stage guidance and result labels.
+// The result-label contract is checked separately; all other app bytes remain pinned.
+assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'), '2edbe1d03f1828215df06857dffbf7e810510a8248dd03f91131b11fec56b925');
 assert(fs.readFileSync('docs/index.html', 'utf8').includes('&r=290&next-step='));
 console.log('PASS: approved common guidance; every other byte of app.js unchanged');

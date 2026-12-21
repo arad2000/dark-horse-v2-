@@ -255,12 +255,12 @@
 
       ctx.fillStyle = '#f0c040';
       ctx.font = '800 38px Vazirmatn, Tahoma, sans-serif';
-      ctx.fillText('خلاصهٔ این سفر', 944, 245);
+      ctx.fillText('نتیجهٔ تو', 944, 245);
 
       var y = 340;
       ctx.fillStyle = '#b8b2a4';
       ctx.font = '600 28px Vazirmatn, Tahoma, sans-serif';
-      wrapRtlLines(ctx, 'این نتیجه از پاسخ‌های همین سفر ساخته شده و ویژگی ثابت تو نیست.', 820)
+      wrapRtlLines(ctx, 'این نتیجه از جواب‌های همین آزمون آمده.', 820)
         .slice(0, 3).forEach(function (ln) {
           ctx.fillText(ln, 944, y);
           y += 40;
@@ -292,7 +292,7 @@
 
       var blocks = [
         { k: 'قلمروهای انرژی غالب', v: worldsText },
-        styleText ? { k: 'از پاسخ‌های راهبردی:', v: styleText } : null,
+        styleText ? { k: 'سبک فکری تو در این آزمون:', v: styleText } : null,
         valueText ? { k: 'قطب‌های ارزشی کلیدی', v: valueText } : null
       ].filter(Boolean);
 
@@ -323,7 +323,7 @@
         var file = new File([blob], 'darkhorse-identity.png', { type: 'image/png' });
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: 'خلاصهٔ این سفر',
+            title: 'نتیجهٔ تو',
             text: window.__dhShareText || '',
             files: [file]
           });
