@@ -28,16 +28,6 @@ def _cfg() -> tuple[str, str, str]:
     return account, token, model
 
 
-def _short_motive(m: Any) -> str:
-    s = str(m or "").strip()
-    if ":" in s:
-        s = s.split(":", 1)[0].strip()
-    if "：" in s:
-        s = s.split("：", 1)[0].strip()
-    s = re.sub(r"\s+", " ", s)
-    return s[:48]
-
-
 def _pct(val: Any) -> str:
     try:
         n = float(val)
@@ -48,72 +38,178 @@ def _pct(val: Any) -> str:
         return "—"
 
 
+def _result_name(result: dict[str, Any]) -> str:
+    for key in ("name", "title", "major_name_fa", "branch_name_fa"):
+        value = result.get(key)
+        if value:
+            return str(value).strip()
+    return "نامشخص"
+
+
+def _result_percentages(result: dict[str, Any]) -> str:
+    fit = result.get("individuality_fit")
+    if not isinstance(fit, dict):
+        fit = {}
+
+    components: dict[str, Any] = {}
+    for source in (
+        fit.get("raw_components"),
+        fit.get("avg_components"),
+        result.get("raw_components"),
+        result.get("avg_components"),
+    ):
+        if isinstance(source, dict):
+            components.update(source)
+
+    score = None
+    for source in (result, fit):
+        for key in ("fit_score", "score", "average_score"):
+            if source.get(key) is not None:
+                score = source[key]
+                break
+        if score is not None:
+            break
+
+    parts = []
+    if score is not None:
+        parts.append(f"همخوانی: {_pct(score)}٪")
+    for key, label in (("m_score", "M"), ("s_score", "S"), ("v_score", "V")):
+        value = components.get(key)
+        if value is None:
+            value = result.get(key)
+        if value is None:
+            value = fit.get(key)
+        if value is not None:
+            parts.append(f"{label}: {_pct(value)}٪")
+    return " | ".join(parts)
+
+
+def _result_sparks(result: dict[str, Any]) -> list[str]:
+    fit = result.get("individuality_fit")
+    if not isinstance(fit, dict):
+        fit = {}
+
+    evidence = result.get("evidence")
+    if not isinstance(evidence, dict):
+        evidence = {}
+    fit_evidence = fit.get("evidence")
+    if not isinstance(fit_evidence, dict):
+        fit_evidence = {}
+
+    raw_sparks: list[Any] = []
+    for source in (result, evidence, fit_evidence):
+        values = source.get("micro_motives_matched")
+        if isinstance(values, list):
+            raw_sparks.extend(values)
+        elif isinstance(values, str) and values.strip():
+            raw_sparks.append(values)
+
+    sparks = []
+    seen = set()
+    for item in raw_sparks:
+        if isinstance(item, dict):
+            value = (
+                item.get("description")
+                or item.get("name")
+                or item.get("title")
+                or item.get("code")
+            )
+        else:
+            value = item
+        text = re.sub(r"\s+", " ", str(value or "")).strip()
+        if text and text not in seen:
+            seen.add(text)
+            sparks.append(text)
+        if len(sparks) >= 12:
+            break
+    return sparks
+
+
+_COUNSELING_EVIDENCE_RULES = """قواعد قطعی شواهد:
+- امتیاز را دوباره حساب نکن و عدد یا درصد تازه نساز؛ فقط درصدهای داده‌شده برای همان نتیجه را از ورودی بازگو کن.
+- برای هر نتیجه فقط نام همان رشته یا شاخه، درصدهای همان نتیجه و جرقه‌هایی را بگو که در شواهد همان نتیجه آمده‌اند؛ جرقه‌های فهرست کلی کاربر یا نتیجه‌ای دیگر را به آن نسبت نده.
+- اگر کهن‌الگو یا منبع رضایت در ورودی آمده است، فقط آن را وصف همان رشته یا شاخه بدان؛ آن را ویژگی، تجربه یا احساس دانش‌آموز نخوان.
+- مهارت، استعداد، موفقیت، رضایت شخصی یا آینده را تضمین یا اختراع نکن.
+- اگر داده برای ادعایی شاهد ندارد، نگو که وجود دارد. اگر برای همین نتیجه جرقه‌ای در شواهد ثبت نشده، دربارهٔ جرقهٔ نامرتبط توضیح نساز."""
+
+
 def _build_main_prompt(profile: dict[str, Any], top_results: list[Any], journey_type: str) -> tuple[str, str]:
     system = """تو مشاور هدایت تحصیلی در ایران هستی و کاملاً بر فلسفه کتاب «اسب سیاه» (تاد رز) کار می‌کنی.
 
 اصول:
 - هر فرد مسیر منحصربه‌فرد دارد
-- رضایت از همخوانی جرقه (انگیزه)، راهبرد و ارزش می‌آید
+- همخوانی جرقه (انگیزه)، راهبرد و ارزش چارچوبی برای بررسی گزینه‌هاست، نه پیش‌بینی رضایت
 - فردیت مهم‌تر از استاندارد کلی است
 
 قوانین:
 1) فقط فارسی معیار. بدون واژه انگلیسی/آلمانی/لاتین
 2) تکرار نکن
 3) برای شاخه دبیرستان، شغل مهندسی دانشگاه نساز
-4) لحن گرم، دقیق و واقعی؛ بدون شعار"""
+4) لحن گرم، دقیق و واقعی؛ بدون شعار""" + "\n\n" + _COUNSELING_EVIDENCE_RULES
 
     kind = (journey_type or profile.get("kind") or "majors").lower()
     is_branch = kind in ("branches", "branch")
     kind_fa = "شاخه‌های دبیرستان" if is_branch else "رشته‌های دانشگاهی"
 
-    motives_raw = profile.get("micro_motives") or profile.get("liked_motives") or profile.get("sparks") or []
-    motives = [_short_motive(m) for m in motives_raw[:12]]
-    motives = [m for m in motives if m]
-    motives_txt = "، ".join(motives) if motives else "نامشخص"
-
     blocks = []
     for i, r in enumerate((top_results or [])[:4], 1):
         if not isinstance(r, dict):
-            blocks.append(f"{i}. {r}")
+            blocks.append(
+                f"{i}. نام رشته یا شاخه: {r}\n"
+                "   - برای همین نتیجه جرقه‌ای در شواهد ثبت نشده؛ دربارهٔ جرقهٔ نامرتبط توضیح نساز."
+            )
             continue
-        name = r.get("name") or r.get("title") or "نامشخص"
-        score = _pct(r.get("fit_score", r.get("score")))
-        raw = r.get("raw_components") or r.get("avg_components") or {}
-        m = _pct(raw.get("m_score", r.get("m_score")))
-        s = _pct(raw.get("s_score", r.get("s_score")))
-        v = _pct(raw.get("v_score", r.get("v_score")))
-        arch = r.get("archetype") or {}
-        if isinstance(arch, str):
-            arch = {"archetype": arch}
-        arch_name = arch.get("archetype") or "—"
-        identity = arch.get("identity_sentence") or "—"
-        fulfill = r.get("fulfillment_source") or arch.get("fulfillment_source") or "—"
-        blocks.append(
-            f"{i}. {name} (همخوانی: {score}٪)\n"
-            f"   - انگیزه M: {m}٪ | راهبرد S: {s}٪ | ارزش V: {v}٪\n"
-            f"   - کهن‌الگو: {arch_name}\n"
-            f"   - جمله هویتی: {identity}\n"
-            f"   - منبع رضایت: {fulfill}"
-        )
-    results_txt = "\n".join(blocks) if blocks else "نامشخص"
+
+        name = _result_name(r)
+        percentages = _result_percentages(r)
+        heading = f"{i}. {name}"
+        if percentages:
+            heading += f" ({percentages})"
+        fields = [heading]
+
+        sparks = _result_sparks(r)
+        if sparks:
+            fields.append(f"   - جرقه‌های اصلی همین نتیجه: {'، '.join(sparks)}")
+        else:
+            fields.append("   - برای همین نتیجه جرقه‌ای در شواهد ثبت نشده؛ دربارهٔ جرقهٔ نامرتبط توضیح نساز.")
+
+        fit = r.get("individuality_fit")
+        if not isinstance(fit, dict):
+            fit = {}
+        archetype = r.get("archetype") or fit.get("archetype") or {}
+        if isinstance(archetype, str):
+            archetype = {"archetype": archetype}
+        if isinstance(archetype, dict):
+            archetype_name = archetype.get("archetype")
+            if archetype_name and str(archetype_name).strip() not in ("—", "-"):
+                fields.append(f"   - کهن‌الگوی ثبت‌شدهٔ این رشته: {archetype_name}")
+            fulfillment = (
+                r.get("fulfillment_source")
+                or fit.get("fulfillment_source")
+                or archetype.get("fulfillment_source")
+            )
+        else:
+            fulfillment = r.get("fulfillment_source") or fit.get("fulfillment_source")
+        if fulfillment and str(fulfillment).strip() not in ("—", "-"):
+            fields.append(f"   - منبع رضایت ثبت‌شده برای این رشته: {fulfillment}")
+        blocks.append("\n".join(fields))
+    results_txt = "\n".join(blocks) if blocks else "برای هیچ نتیجه‌ای داده ثبت نشده است."
 
     if is_branch:
-        task = """برای هر شاخه جدا بنویس (بدون تکرار):
-### نام شاخه
-- همخوانی با جرقه‌ها و سبک یادگیری (۲ جمله)
-- درس/مهارت طبیعی در دبیرستان (۱–۲ جمله)
-- نکته واقع‌بینانه (۱ جمله)
-پایان: ۲ جمله جمع‌بندی برای انتخاب شاخه متوسطه."""
+        task = """برای هر شاخه جداگانه توضیحی کوتاه و واقع‌بینانه بنویس:
+- نام و درصدهای ثبت‌شده را همان‌طور که در داده آمده‌اند بازگو کن.
+- جرقه‌ها را فقط در صورت ثبت‌شدن در شواهد همین شاخه نام ببر؛ در غیر این صورت پیوند نساز.
+- نکتهٔ واقع‌بینانه را فقط بر پایهٔ داده‌های همان شاخه بنویس.
+پایان: جمع‌بندی کوتاه و غیرقطعی برای بررسی شاخه‌ها."""
     else:
-        task = """شامل این بخش‌ها بنویس:
-1) بازتاب فردیت و کهن‌الگو بر اساس جرقه‌ها
-2) معنای ترکیب امتیازهای M و S و V
-3) چرا این رشته‌ها با فلسفه اسب سیاه برای او مناسب‌اند
-4) پیام پایانی کوتاه و واقعی
+        task = """برای هر رشته توضیحی کوتاه و واقع‌بینانه بنویس:
+1) درصدهای ثبت‌شده را بدون تغییر بازگو کن و ترکیب عددی تازه نساز.
+2) اگر داده دارد، کهن‌الگو و منبع رضایت را فقط وصف همان رشته معرفی کن.
+3) ارتباط قابل مشاهدهٔ میان درصدها و جرقه‌های همین نتیجه را در حد شواهد توضیح بده.
+4) پیام پایانی کوتاه و واقعی.
 حداکثر ۳۵۰ کلمه."""
 
     user = f"""نوع تحلیل: {kind_fa}
-جرقه‌های اصلی: {motives_txt}
 
 نتایج برتر:
 {results_txt}
@@ -124,47 +220,59 @@ def _build_main_prompt(profile: dict[str, Any], top_results: list[Any], journey_
 
 
 def _build_alt_prompt(profile: dict[str, Any], top_results: list[Any], journey_type: str) -> tuple[str, str]:
-    system = """تو مشاور هدایت تحصیلی همدل هستی (فلسفه اسب سیاه).
-وظیفه: معرفی مسیرهای جایگزین به‌صورت امیدوارکننده و واقعی، بدون تضعیف مسیر اصلی.
-فقط فارسی. بدون واژه غیرفارسی. تکرار نکن."""
-
-    motives_raw = profile.get("micro_motives") or profile.get("liked_motives") or []
-    motives = [_short_motive(m) for m in motives_raw[:12]]
-    motives_txt = "، ".join(m for m in motives if m) or "نامشخص"
+    system = """تو مشاور هدایت تحصیلی همدل هستی.
+وظیفه: مسیرهای جایگزین ثبت‌شده را واقع‌بینانه و بدون تضعیف مسیر اصلی معرفی کن.
+فقط فارسی. بدون واژه غیرفارسی. تکرار نکن.""" + "\n\n" + _COUNSELING_EVIDENCE_RULES
 
     alt_lines = []
     for r in (top_results or [])[:4]:
         if not isinstance(r, dict):
             continue
-        name = r.get("name") or "—"
-        alts = r.get("alternative_paths") or []
-        names = []
-        for a in alts[:4]:
-            if isinstance(a, dict):
-                names.append(a.get("branch_name") or a.get("major_name") or a.get("name") or "")
-            else:
-                names.append(str(a))
-        names = [n for n in names if n]
-        if names:
-            alt_lines.append(f"• برای {name}: {', '.join(names)}")
+        fields = [f"نتیجهٔ اصلی: {_result_name(r)}"]
+        percentages = _result_percentages(r)
+        if percentages:
+            fields.append(f"درصدهای ثبت‌شدهٔ همین نتیجه: {percentages}")
+
+        sparks = _result_sparks(r)
+        if sparks:
+            fields.append(f"جرقه‌های اصلی همین نتیجه: {'، '.join(sparks)}")
         else:
-            alt_lines.append(f"• برای {name}: مسیر جایگزین ثبت‌نشده")
-    alt_txt = "\n".join(alt_lines) if alt_lines else "مسیر جایگزین مشخصی در داده‌ها نیست."
+            fields.append("برای همین نتیجه جرقه‌ای در شواهد ثبت نشده؛ دربارهٔ جرقه‌های نامرتبط توضیح نساز.")
+
+        alternatives = r.get("alternative_paths") or []
+        names = []
+        for alternative in alternatives[:4]:
+            if isinstance(alternative, dict):
+                name = (
+                    alternative.get("branch_name")
+                    or alternative.get("major_name")
+                    or alternative.get("name")
+                    or ""
+                )
+            else:
+                name = str(alternative)
+            if name:
+                names.append(str(name))
+        if names:
+            fields.append(f"مسیرهای جایگزین ثبت‌شده: {'، '.join(names)}")
+        else:
+            fields.append("برای این نتیجه مسیر جایگزین ثبت‌نشده است.")
+        alt_lines.append("\n".join(fields))
+    alt_txt = "\n\n".join(alt_lines) if alt_lines else "برای هیچ نتیجه‌ای داده ثبت نشده است."
 
     kind = (journey_type or "majors").lower()
     kind_fa = "شاخه دبیرستان" if kind in ("branches", "branch") else "رشته دانشگاهی"
 
     user = f"""نوع: {kind_fa}
-جرقه‌های کاربر: {motives_txt}
 
-مسیرهای جایگزین سیستم:
+اطلاعات نتیجه و مسیرهای جایگزین:
 {alt_txt}
 
 بنویس:
-1) چرا این مسیرها ممکن است با جرقه‌ها جور شوند
-2) معرفی به‌عنوان مکمل/جایگزین اختیاری (نه اجباری)
-3) افق باز بدون تضعیف مسیر اصلی
-4) پایان امیدوارکننده
+1) مسیرهای جایگزین ثبت‌شده را فقط با نام‌های همان داده معرفی کن؛ به آن‌ها امتیاز یا جرقه نسبت نده مگر شواهد همان مسیر صریحاً آمده باشد.
+2) آن‌ها را گزینه‌هایی اختیاری و نه اجباری معرفی کن.
+3) مسیر اصلی را تضعیف نکن.
+4) پایان کوتاه و واقع‌بینانه، بدون وعده.
 حداکثر ۲۸۰ کلمه. فقط فارسی."""
     return system, user
 
