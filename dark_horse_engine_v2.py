@@ -541,28 +541,114 @@ class DarkHorseEngineV2:
         else:
             return "همخوانی پایین"
 
+    @staticmethod
+    def _parse_discovery_s_answers(sjt_answers):
+        """Parse the full 25-answer S contract without coercing bad input."""
+        expected_keys = {f"sjt_{i}" for i in range(1, 26)}
+        input_is_dict = isinstance(sjt_answers, dict)
+        payload = sjt_answers if input_is_dict else {}
+        answers = []
+        valid_questions = []
+        missing_questions = []
+        invalid_questions = []
+
+        for i in range(1, 26):
+            key = f"sjt_{i}"
+            if key not in payload:
+                missing_questions.append(key)
+                answers.append(-1)
+                continue
+            raw_answer = payload.get(key)
+            if not isinstance(raw_answer, str):
+                invalid_questions.append(key)
+                answers.append(-1)
+                continue
+            answer = raw_answer.strip().upper()
+            if answer not in {"A", "B", "C", "D", "E"}:
+                invalid_questions.append(key)
+                answers.append(-1)
+                continue
+            valid_questions.append(key)
+            answers.append(ord(answer) - ord("A"))
+
+        unknown_keys = sorted(str(key) for key in payload if key not in expected_keys)
+        length_matches = input_is_dict and len(payload) == 25
+        complete = (
+            input_is_dict
+            and length_matches
+            and len(valid_questions) == 25
+            and not unknown_keys
+        )
+        assessment = {
+            "status": "complete" if complete else "incomplete_s_responses",
+            "valid_answers": len(valid_questions),
+            "expected_answers": 25,
+            "input_length": len(payload) if input_is_dict else None,
+            "length_matches": bool(length_matches),
+            "missing_questions": missing_questions,
+            "invalid_questions": invalid_questions,
+            "unknown_keys": unknown_keys,
+        }
+        return answers, assessment
+
+    @staticmethod
+    def _parse_discovery_v_answers(conjoint_choices):
+        """Parse all 15 question-specific V choices and report contract completeness."""
+        input_is_dict = isinstance(conjoint_choices, dict)
+        payload = conjoint_choices if input_is_dict else {}
+        value_choices = []
+        valid_answers = 0
+        for i in range(1, 16):
+            key = f"conj_{i}"
+            raw_answer = payload.get(key)
+            answer = raw_answer.strip().upper() if isinstance(raw_answer, str) else ""
+            if answer in {f"Q{i}A", f"Q{i}B"}:
+                value_choices.append(answer)
+                valid_answers += 1
+            else:
+                value_choices.append("")
+
+        complete = input_is_dict and len(payload) == 15 and valid_answers == 15
+        return value_choices, complete
+
     # ──────────────────────────────────────────────────────────────
     #  متد ۱: انتخاب رشته دانشگاهی (کنکور)
     #  فرمول: Total = 0.55×M + 0.30×V + 0.15×S
     # ──────────────────────────────────────────────────────────────
     def discover_individuality(self, user_motives, sjt_answers, conjoint_choices):
-        strategy_answers = []
-        for i in range(1, 26):
-            key = f"sjt_{i}"
-            ans = (sjt_answers or {}).get(key, "").strip().upper()
-            strategy_answers.append(ord(ans) - ord('A') if len(ans) == 1 and 'A' <= ans <= 'E' else -1)
+        strategy_answers, s_assessment = self._parse_discovery_s_answers(sjt_answers)
+        value_choices, v_complete = self._parse_discovery_v_answers(conjoint_choices)
+        input_issues = []
 
-        value_choices = []
-        for i in range(1, 16):
-            key = f"conj_{i}"
-            val = (conjoint_choices or {}).get(key, "").strip().upper()
-            if val and val.startswith('Q'):
-                value_choices.append(val)
-            else:
-                value_choices.append("")
+        # Validate M independently of the per-major overlap gate. Do not score a
+        # valid subset if any submitted motive code is malformed or unknown.
+        catalog = {str(code).strip().lower(): code for code in self.motives_map}
+        normalized_motives = []
+        seen_motives = set()
+        if not isinstance(user_motives, list) or not user_motives:
+            input_issues.append("micro_motives")
+        else:
+            for raw_code in user_motives:
+                code = catalog.get(raw_code.strip().lower()) if isinstance(raw_code, str) else None
+                if code is None:
+                    input_issues.append("micro_motives")
+                    break
+                if code not in seen_motives:
+                    seen_motives.add(code)
+                    normalized_motives.append(code)
+        if "micro_motives" in input_issues:
+            normalized_motives = []
+        user_motives = normalized_motives
+
+        if s_assessment["status"] != "complete":
+            input_issues.append("sjt_answers")
+        if not v_complete:
+            input_issues.append("conjoint_choices")
 
         discovered = []
-        for major_id, major_data in self.majors_db.items():
+        failed_major_count = 0
+        major_items = () if input_issues else self.majors_db.items()
+        for major_id, major_data in major_items:
             try:
                 m_score, m_ev = self._compute_m_score(user_motives or [], major_data)
                 # فیلتر سخت خرده‌انگیزه: بدون همپوشانی واقعی جرقه، رشته نباید فقط با S/V بیاید.
@@ -641,6 +727,7 @@ class DarkHorseEngineV2:
                     },
                 })
             except Exception as e:
+                failed_major_count += 1
                 logger.error(f"خطا در تحلیل رشته/شاخه {major_id}: {e}")
 
         discovered.sort(key=lambda x: x["individuality_fit"]["score"], reverse=True)
@@ -649,7 +736,19 @@ class DarkHorseEngineV2:
         med = sum(1 for m in discovered if 60 <= m["individuality_fit"]["score"] < 80)
         low = sum(1 for m in discovered if m["individuality_fit"]["score"] < 60)
 
+        if failed_major_count:
+            assessment_status = "partial_engine_failure"
+        elif input_issues:
+            assessment_status = "incomplete_input"
+        else:
+            assessment_status = "ok_with_matches" if discovered else "ok_no_matches"
+
         return {
+            "assessment_status": assessment_status,
+            "failed_major_count": failed_major_count,
+            "input_issues": input_issues,
+            "status": "incomplete" if assessment_status in ("incomplete_input", "partial_engine_failure") else "complete",
+            "s_assessment": s_assessment,
             "discovered_majors": discovered,
             "summary": {
                 "total_majors_analyzed": len(self.majors_db),
