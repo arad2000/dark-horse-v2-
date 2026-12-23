@@ -138,10 +138,10 @@ class DiscoveryCompletenessTests(unittest.TestCase):
             "method": {},
             "summary": {},
         }
-        with patch.object(self.engine, "discover_individuality", return_value=incomplete), \\
-                patch("main_v2.attach_strategy_value_alternatives",
+        with patch.object(self.engine, "discover_individuality", return_value=incomplete):
+            with patch("main_v2.attach_strategy_value_alternatives",
                       side_effect=lambda _engine, majors, *_args: majors):
-            response = self.client.post("/api/v2/darkhorse/discover", json=self.payload)
+                response = self.client.post("/api/v2/darkhorse/discover", json=self.payload)
 
         self.assertEqual(response.status_code, 200, response.text)
         body = response.json()
@@ -167,10 +167,10 @@ class DiscoveryCompletenessTests(unittest.TestCase):
             "method": {},
             "summary": {},
         }
-        with patch.object(self.engine, "discover_individuality", return_value=incomplete), \\
-                patch("main_v2.attach_strategy_value_alternatives",
+        with patch.object(self.engine, "discover_individuality", return_value=incomplete):
+            with patch("main_v2.attach_strategy_value_alternatives",
                       side_effect=lambda _engine, majors, *_args: majors):
-            response = self.client.post("/api/v2/darkhorse/discover", json=self.payload)
+                response = self.client.post("/api/v2/darkhorse/discover", json=self.payload)
 
         self.assertEqual(response.status_code, 200, response.text)
         body = response.json()
