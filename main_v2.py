@@ -817,9 +817,14 @@ async def branch_discovery_v2(request: DarkHorseDiscoverRequest, req: Request):
 
         branches.sort(key=lambda x: x["fit_score"], reverse=True)
         s_assessment = result.get("s_assessment", {}) or {}
+        branch_assessment_complete = (
+            not incomplete
+            and result.get("status", "complete") == "complete"
+            and s_assessment.get("status", "complete") == "complete"
+        )
         persisted = (
             _persist_branch_results(persisted_session_id, branches)
-            if s_assessment.get("status", "complete") == "complete"
+            if branch_assessment_complete
             else False
         )
 
