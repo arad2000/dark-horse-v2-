@@ -56,7 +56,7 @@ class VConsumerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(assessment['coverage']['discriminative_answered'], 0)
         self.assertEqual(assessment['coverage']['valid_reference_pairs'], 15)
         self.assertEqual(assessment['coverage']['discriminative_available'], 0)
-        self.assertEqual(persist.call_args.args[1], [])
+        persist.assert_not_called()
 
     async def test_real_engine_incomplete_payload_passes_api_adapter(self):
         request = DarkHorseDiscoverRequest(micro_motives=[], session_id='v-real-test')
@@ -101,7 +101,7 @@ class VConsumerTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(row['v_result']['highlights'], [])
         self.assertIsNone(b['best_branch'])
         majors.assert_not_called()
-        self.assertEqual(branches.call_args.args[1], [])
+        branches.assert_not_called()
 
     async def test_complete_v_coverage_survives_ranked_api_outputs(self):
         values = {f'conj_{i}': f'Q{i}A' for i in range(1, 16)}
