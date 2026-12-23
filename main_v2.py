@@ -615,6 +615,8 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request, response:
     engine = req.app.state.engine
     if engine is None:
         raise HTTPException(503, detail="موتور امتیازدهی V2.0 در دسترس نیست")
+    session_uuid = None
+    persisted_session_id = None
     try:
         user_id = _require_charged_journey(req, request.session_id)
         session_uuid, persisted_session_id = _persist_discovery_session(req, request, user_id=user_id)
@@ -681,32 +683,50 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request, response:
         high = sum(1 for r in recommendations if r["fit_score"] >= 80)
         med = sum(1 for r in recommendations if 60 <= r["fit_score"] < 80)
         low = sum(1 for r in recommendations if r["fit_score"] < 60)
-        s_assessment = discovery.get("s_assessment", {}) or {}
-        failed = discovery.get("failed_major_count", 0)
-        issues = discovery.get("input_issues", [])
-        assessment = discovery.get("assessment_status")
-        if failed:
-            assessment, http_status, message = "partial_engine_failure", 500, PROCESSING_MESSAGE
-        elif issues or assessment == "incomplete_input" or s_assessment.get("status", "complete") != "complete":
-            assessment, http_status, message = "incomplete_input", 422, INPUT_MESSAGE
-        elif (incomplete or discovery.get("status") == "incomplete"
-              or assessment in ("incomplete", "partial_engine_failure")):
-            # Keep legacy non-input diagnostics incomplete while retaining healthy results.
-            assessment, http_status = "incomplete", 200
-            message = "ارزیابی انجام شد؛ پیشنهادهای سالم حفظ شده‌اند و برخی رشته‌ها کامل ارزیابی نشدند."
+        raw_s_assessment = discovery.get("s_assessment", {})
+        s_assessment = raw_s_assessment if isinstance(raw_s_assessment, dict) else {}
+        s_contract_error = raw_s_assessment is not None and not isinstance(raw_s_assessment, dict)
+
+        raw_failed = discovery.get("failed_major_count", 0)
+        failed_contract_error = (
+            not isinstance(raw_failed, int)
+            or isinstance(raw_failed, bool)
+            or raw_failed < 0
+        )
+        failed = raw_failed if not failed_contract_error else 0
+
+        raw_issues = discovery.get("input_issues", [])
+        if isinstance(raw_issues, list):
+            issues = list(dict.fromkeys(issue for issue in raw_issues if isinstance(issue, str)))
+            if raw_issues and not issues:
+                issues = ["request"]
+        elif raw_issues:
+            issues = ["request"]
         else:
-            assessment = "ok_with_matches" if recommendations else "ok_no_matches"
+            issues = []
+
+        engine_status = discovery.get("assessment_status")
+        if (failed or engine_status == "partial_engine_failure"
+                or failed_contract_error or s_contract_error):
+            assessment, http_status, message = "partial_engine_failure", 500, PROCESSING_MESSAGE
+        elif (issues or engine_status == "incomplete_input"
+              or s_assessment.get("status", "complete") != "complete"):
+            assessment, http_status, message = "incomplete_input", 422, INPUT_MESSAGE
+            if not issues:
+                issues = ["sjt_answers"] if s_assessment.get("status") != "complete" else ["request"]
+        elif engine_status in ("ok_with_matches", "ok_no_matches"):
+            assessment = engine_status
             http_status = 200
-            message = ("ارزیابی کامل شد و پیشنهادها آماده‌اند." if recommendations else
+            message = ("ارزیابی کامل شد و پیشنهادها آماده‌اند." if engine_status == "ok_with_matches" else
                        "ارزیابی کامل شد. با پاسخ‌های فعلی، رشته‌ای به شرایط لازم برای پیشنهاد نرسید.")
+        else:
+            # Unknown or legacy incomplete engine states are failures, never empty success.
+            assessment, http_status, message = "partial_engine_failure", 500, PROCESSING_MESSAGE
+
         if response is not None:
             response.status_code = http_status
         persisted = False
-        persist_legacy_incomplete = (
-            assessment == "incomplete" and not failed and not issues
-            and s_assessment.get("status", "complete") == "complete"
-        )
-        if assessment in ("ok_with_matches", "ok_no_matches") or persist_legacy_incomplete:
+        if assessment in ("ok_with_matches", "ok_no_matches"):
             persisted = _persist_major_results(persisted_session_id, recommendations)
 
         return {
@@ -735,7 +755,22 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request, response:
         raise
     except Exception as e:
         logger.error(f"Error in /api/v2/darkhorse/discover: {e}", exc_info=True)
-        raise HTTPException(500, detail="خطای داخلی سرور")
+        if response is not None:
+            response.status_code = 500
+        return {
+            "session_id": session_uuid,
+            "operational_session_id": persisted_session_id,
+            "operational_result_persisted": False,
+            "discovery_result": {
+                "total_matches": 0,
+                "status": "incomplete",
+                "assessment_status": "partial_engine_failure",
+                "failed_major_count": 0,
+                "input_issues": [],
+                "message": PROCESSING_MESSAGE,
+                "recommendations": [],
+            },
+        }
 
 
 @app.post("/api/v2/darkhorse/branch-discovery", status_code=200)
