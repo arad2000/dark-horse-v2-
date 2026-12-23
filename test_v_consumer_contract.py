@@ -30,8 +30,8 @@ class VConsumerTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result['incomplete_assessments'][0]['v_result']['status'], 'no_discriminative_evidence')
             self.assertEqual(result['method']['version'], '3.1-v-range-norm')
         self.assertIsNone(b['best_branch'])
-        self.assertEqual(major_store.call_args.args[1], [])
-        self.assertEqual(branch_store.call_args.args[1], [])
+        major_store.assert_not_called()
+        branch_store.assert_not_called()
 
     async def test_equal_pairs_real_engine_preserves_no_evidence_and_coverage(self):
         engine = DarkHorseEngineV2()
