@@ -57,7 +57,7 @@ class DiscoveryCompletenessTests(unittest.TestCase):
         self.assertEqual([(r["major_id"], r["fit_score"]) for r in rows],
                          [(2, 43.2), (1, 38.1), (3, 34.9)])
 
-    def test_legacy_equal_no_evidence_keeps_healthy_matches_and_persists(self):
+    def test_legacy_equal_no_evidence_does_not_persist(self):
         inputs = (
             self.payload["micro_motives"],
             self.payload["sjt_answers"],
@@ -65,9 +65,6 @@ class DiscoveryCompletenessTests(unittest.TestCase):
         )
         baseline = self.engine.discover_individuality(*inputs)
         target_id = baseline["discovered_majors"][0]["major_id"]
-        expected = [(row["major_id"], row["individuality_fit"]["score"])
-                    for row in baseline["discovered_majors"]
-                    if str(row["major_id"]) != str(target_id)]
         target_key, target = next((key, row) for key, row in self.engine.majors_db.items()
                                   if str(row["id"]) == str(target_id))
         flat_strategy = dict(target)
