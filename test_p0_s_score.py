@@ -197,8 +197,8 @@ class SEqualApiContractTests(unittest.IsolatedAsyncioTestCase):
             for row in result["incomplete_assessments"]:
                 self.assertEqual(row["reason"], "equal_no_evidence")
                 self.assertIsNone(row["strategy_assessment"]["score"])
-        self.assertEqual(majors.call_args.args[1], [])
-        self.assertEqual(branches.call_args.args[1], [])
+        majors.assert_not_called()
+        branches.assert_not_called()
 
     async def test_ranked_s_coverage_is_not_dropped_by_api_adapters(self):
         from test_main_api_contract import FakeEngine
