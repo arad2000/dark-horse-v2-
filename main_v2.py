@@ -709,11 +709,17 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request, response:
         if (failed or engine_status == "partial_engine_failure"
                 or failed_contract_error or s_contract_error):
             assessment, http_status, message = "partial_engine_failure", 500, PROCESSING_MESSAGE
-        elif (issues or engine_status == "incomplete_input"
-              or s_assessment.get("status", "complete") != "complete"):
+        elif issues or engine_status == "incomplete_input":
             assessment, http_status, message = "incomplete_input", 422, INPUT_MESSAGE
             if not issues:
                 issues = ["sjt_answers"] if s_assessment.get("status") != "complete" else ["request"]
+        elif engine_status == "incomplete":
+            assessment, http_status = "incomplete", 200
+            message = "بخشی از ارزیابی کامل نشد؛ پیشنهادهای معتبر موجود نمایش داده می‌شوند."
+        elif s_assessment.get("status", "complete") != "complete":
+            assessment, http_status, message = "incomplete_input", 422, INPUT_MESSAGE
+            if not issues:
+                issues = ["sjt_answers"]
         elif engine_status in ("ok_with_matches", "ok_no_matches"):
             assessment = engine_status
             http_status = 200
@@ -726,7 +732,8 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request, response:
         if response is not None:
             response.status_code = http_status
         persisted = False
-        if assessment in ("ok_with_matches", "ok_no_matches"):
+        if (assessment in ("ok_with_matches", "ok_no_matches")
+                or (assessment == "incomplete" and recommendations)):
             persisted = _persist_major_results(persisted_session_id, recommendations)
 
         return {

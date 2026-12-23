@@ -57,7 +57,7 @@ class DiscoveryCompletenessTests(unittest.TestCase):
         self.assertEqual([(r["major_id"], r["fit_score"]) for r in rows],
                          [(2, 43.2), (1, 38.1), (3, 34.9)])
 
-    def test_legacy_equal_no_evidence_does_not_persist(self):
+    def test_equal_no_evidence_preserves_and_persists_other_healthy_recommendations(self):
         inputs = (
             self.payload["micro_motives"],
             self.payload["sjt_answers"],
@@ -73,16 +73,23 @@ class DiscoveryCompletenessTests(unittest.TestCase):
         with patch.dict(self.engine.majors_db, {target_key: flat_strategy}):
             response = self.client.post("/api/v2/darkhorse/discover", json=self.payload)
 
-        self.assertEqual(response.status_code, 500, response.text)
-        result = response.json()["discovery_result"]
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        result = body["discovery_result"]
         self.assertEqual(result["status"], "incomplete")
-        self.assertEqual(result["assessment_status"], "partial_engine_failure")
+        self.assertEqual(result["assessment_status"], "incomplete")
         self.assertEqual(result["failed_major_count"], 0)
         self.assertEqual(result["input_issues"], [])
         self.assertTrue(result["incomplete_assessments"])
         self.assertEqual(result["incomplete_assessments"][0]["reason"], "equal_no_evidence")
-        self.assertFalse(response.json()["operational_result_persisted"])
-        self.persist.assert_not_called()
+        healthy_ids = [row["major_id"] for row in result["recommendations"]]
+        self.assertTrue(healthy_ids)
+        self.assertNotIn(target_id, healthy_ids)
+        self.assertTrue(body["operational_result_persisted"])
+        self.persist.assert_called_once()
+        stored_session_id, stored_recommendations = self.persist.call_args.args
+        self.assertEqual(stored_session_id, 8)
+        self.assertEqual([row["major_id"] for row in stored_recommendations], healthy_ids)
 
     def test_partial_engine_failure_status_is_http_500_even_with_zero_failure_count(self):
         partial = {
@@ -104,6 +111,82 @@ class DiscoveryCompletenessTests(unittest.TestCase):
         self.assertEqual(result["status"], "incomplete")
         self.assertEqual(result["failed_major_count"], 0)
         self.assertFalse(response.json()["operational_result_persisted"])
+        self.persist.assert_not_called()
+
+    def test_engine_incomplete_preserves_and_persists_only_rankable_recommendations(self):
+        healthy = {
+            "major_id": 701,
+            "major_name_fa": "رشته سالم",
+            "realm_fa": "حوزه",
+            "individuality_fit": {
+                "score": 76.0,
+                "level": "high",
+                "raw_components": {"m_score": 70.0, "v_score": 80.0},
+                "evidence": {},
+            },
+        }
+        nonrankable = {
+            "major_id": 702,
+            "major_name_fa": "رشته ناقص",
+            "individuality_fit": {
+                "score": None,
+                "level": "insufficient",
+                "raw_components": {"m_score": 60.0, "v_score": None},
+                "evidence": {},
+            },
+        }
+        incomplete = {
+            "assessment_status": "incomplete",
+            "failed_major_count": 0,
+            "input_issues": [],
+            "discovered_majors": [healthy, nonrankable],
+            "incomplete_assessments": [{"major_id": 702, "reason": "no_rankable_score"}],
+            "s_assessment": {"status": "incomplete"},
+            "method": {},
+            "summary": {},
+        }
+        with patch.object(self.engine, "discover_individuality", return_value=incomplete):
+            with patch("main_v2.attach_strategy_value_alternatives",
+                      side_effect=lambda _engine, majors, *_args: majors):
+                response = self.client.post("/api/v2/darkhorse/discover", json=self.payload)
+
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        result = body["discovery_result"]
+        self.assertEqual(result["assessment_status"], "incomplete")
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual([row["major_id"] for row in result["recommendations"]], [701])
+        self.assertEqual(result["total_matches"], 1)
+        self.assertTrue(body["operational_result_persisted"])
+        self.persist.assert_called_once()
+        stored_session_id, stored_recommendations = self.persist.call_args.args
+        self.assertEqual(stored_session_id, 8)
+        self.assertEqual([row["major_id"] for row in stored_recommendations], [701])
+
+    def test_engine_incomplete_without_recommendations_returns_200_without_persistence(self):
+        incomplete = {
+            "assessment_status": "incomplete",
+            "failed_major_count": 0,
+            "input_issues": [],
+            "discovered_majors": [],
+            "incomplete_assessments": [{"major_id": 703, "reason": "no_rankable_score"}],
+            "s_assessment": {"status": "incomplete"},
+            "method": {},
+            "summary": {},
+        }
+        with patch.object(self.engine, "discover_individuality", return_value=incomplete):
+            with patch("main_v2.attach_strategy_value_alternatives",
+                      side_effect=lambda _engine, majors, *_args: majors):
+                response = self.client.post("/api/v2/darkhorse/discover", json=self.payload)
+
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        result = body["discovery_result"]
+        self.assertEqual(result["assessment_status"], "incomplete")
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual(result["recommendations"], [])
+        self.assertEqual(result["total_matches"], 0)
+        self.assertFalse(body["operational_result_persisted"])
         self.persist.assert_not_called()
 
     def test_gd07_duplicate_evidence(self):
