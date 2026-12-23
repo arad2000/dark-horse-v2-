@@ -57,7 +57,7 @@ class DiscoveryCompletenessTests(unittest.TestCase):
         self.assertEqual([(r["major_id"], r["fit_score"]) for r in rows],
                          [(2, 43.2), (1, 38.1), (3, 34.9)])
 
-    def test_legacy_equal_no_evidence_does_not_persist(self):
+    def test_equal_no_evidence_preserves_and_persists_other_healthy_recommendations(self):
         inputs = (
             self.payload["micro_motives"],
             self.payload["sjt_answers"],
@@ -73,16 +73,23 @@ class DiscoveryCompletenessTests(unittest.TestCase):
         with patch.dict(self.engine.majors_db, {target_key: flat_strategy}):
             response = self.client.post("/api/v2/darkhorse/discover", json=self.payload)
 
-        self.assertEqual(response.status_code, 500, response.text)
-        result = response.json()["discovery_result"]
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        result = body["discovery_result"]
         self.assertEqual(result["status"], "incomplete")
-        self.assertEqual(result["assessment_status"], "partial_engine_failure")
+        self.assertEqual(result["assessment_status"], "incomplete")
         self.assertEqual(result["failed_major_count"], 0)
         self.assertEqual(result["input_issues"], [])
         self.assertTrue(result["incomplete_assessments"])
         self.assertEqual(result["incomplete_assessments"][0]["reason"], "equal_no_evidence")
-        self.assertFalse(response.json()["operational_result_persisted"])
-        self.persist.assert_not_called()
+        healthy_ids = [row["major_id"] for row in result["recommendations"]]
+        self.assertTrue(healthy_ids)
+        self.assertNotIn(target_id, healthy_ids)
+        self.assertTrue(body["operational_result_persisted"])
+        self.persist.assert_called_once()
+        stored_session_id, stored_recommendations = self.persist.call_args.args
+        self.assertEqual(stored_session_id, 8)
+        self.assertEqual([row["major_id"] for row in stored_recommendations], healthy_ids)
 
     def test_partial_engine_failure_status_is_http_500_even_with_zero_failure_count(self):
         partial = {
