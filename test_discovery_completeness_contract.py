@@ -134,7 +134,7 @@ class DiscoveryCompletenessTests(unittest.TestCase):
             "input_issues": [],
             "discovered_majors": [healthy, nonrankable],
             "incomplete_assessments": [{"major_id": 702, "reason": "no_rankable_score"}],
-            "s_assessment": {"status": "complete"},
+            "s_assessment": {"status": "incomplete"},
             "method": {},
             "summary": {},
         }
@@ -163,7 +163,7 @@ class DiscoveryCompletenessTests(unittest.TestCase):
             "input_issues": [],
             "discovered_majors": [],
             "incomplete_assessments": [{"major_id": 703, "reason": "no_rankable_score"}],
-            "s_assessment": {"status": "complete"},
+            "s_assessment": {"status": "incomplete"},
             "method": {},
             "summary": {},
         }
