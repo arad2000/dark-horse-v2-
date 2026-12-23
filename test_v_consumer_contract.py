@@ -30,8 +30,8 @@ class VConsumerTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result['incomplete_assessments'][0]['v_result']['status'], 'no_discriminative_evidence')
             self.assertEqual(result['method']['version'], '3.1-v-range-norm')
         self.assertIsNone(b['best_branch'])
-        self.assertEqual(major_store.call_args.args[1], [])
-        self.assertEqual(branch_store.call_args.args[1], [])
+        major_store.assert_not_called()
+        branch_store.assert_not_called()
 
     async def test_equal_pairs_real_engine_preserves_no_evidence_and_coverage(self):
         engine = DarkHorseEngineV2()
@@ -56,7 +56,7 @@ class VConsumerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(assessment['coverage']['discriminative_answered'], 0)
         self.assertEqual(assessment['coverage']['valid_reference_pairs'], 15)
         self.assertEqual(assessment['coverage']['discriminative_available'], 0)
-        self.assertEqual(persist.call_args.args[1], [])
+        persist.assert_not_called()
 
     async def test_real_engine_incomplete_payload_passes_api_adapter(self):
         request = DarkHorseDiscoverRequest(micro_motives=[], session_id='v-real-test')
@@ -101,7 +101,7 @@ class VConsumerTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(row['v_result']['highlights'], [])
         self.assertIsNone(b['best_branch'])
         majors.assert_not_called()
-        self.assertEqual(branches.call_args.args[1], [])
+        branches.assert_not_called()
 
     async def test_complete_v_coverage_survives_ranked_api_outputs(self):
         values = {f'conj_{i}': f'Q{i}A' for i in range(1, 16)}

@@ -17,6 +17,12 @@ from models import Base, BranchRecommendation, Major, SchoolBranch, UserSession,
 class _FakeEngine:
     def discover_individuality(self, micro_motives, sjt_answers, conjoint_choices):
         return {
+            "assessment_status": "ok_with_matches",
+            "failed_major_count": 0,
+            "input_issues": [],
+            "status": "complete",
+            "s_assessment": {"status": "complete"},
+            "incomplete_assessments": [],
             "discovered_majors": [
                 {
                     "major_id": 1,
