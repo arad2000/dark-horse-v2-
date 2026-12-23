@@ -1,4 +1,4 @@
-"""TECH-01: real scoring + HTTP, no database, external services or reference edits."""
+"""TECH-01b: assessment status contract and scoring stability on deploy HEAD."""
 from contextlib import ExitStack
 import unittest
 from unittest.mock import patch
@@ -76,17 +76,38 @@ class DiscoveryCompletenessTests(unittest.TestCase):
         with patch.dict(self.engine.majors_db, {target_key: flat_strategy}):
             response = self.client.post("/api/v2/darkhorse/discover", json=self.payload)
 
-        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.status_code, 500, response.text)
         result = response.json()["discovery_result"]
         self.assertEqual(result["status"], "incomplete")
-        self.assertEqual(result["assessment_status"], "incomplete")
+        self.assertEqual(result["assessment_status"], "partial_engine_failure")
         self.assertEqual(result["failed_major_count"], 0)
         self.assertEqual(result["input_issues"], [])
-        self.assertEqual([(row["major_id"], row["fit_score"]) for row in result["recommendations"]], expected)
         self.assertTrue(result["incomplete_assessments"])
         self.assertEqual(result["incomplete_assessments"][0]["reason"], "equal_no_evidence")
-        self.persist.assert_called_once()
-        self.assertEqual(self.persist.call_args.args[1], result["recommendations"])
+        self.assertFalse(response.json()["operational_result_persisted"])
+        self.persist.assert_not_called()
+
+    def test_partial_engine_failure_status_is_http_500_even_with_zero_failure_count(self):
+        partial = {
+            "assessment_status": "partial_engine_failure",
+            "failed_major_count": 0,
+            "input_issues": [],
+            "discovered_majors": [],
+            "incomplete_assessments": [],
+            "s_assessment": {"status": "complete"},
+            "method": {},
+            "summary": {},
+        }
+        with patch.object(self.engine, "discover_individuality", return_value=partial):
+            response = self.client.post("/api/v2/darkhorse/discover", json=self.payload)
+
+        self.assertEqual(response.status_code, 500, response.text)
+        result = response.json()["discovery_result"]
+        self.assertEqual(result["assessment_status"], "partial_engine_failure")
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual(result["failed_major_count"], 0)
+        self.assertFalse(response.json()["operational_result_persisted"])
+        self.persist.assert_not_called()
 
     def test_gd07_duplicate_evidence(self):
         self.payload["micro_motives"] = [" med-001 ", "MED-001", "MED-002"]
