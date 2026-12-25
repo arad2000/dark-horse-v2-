@@ -66,3 +66,13 @@ jobs:
           if not result.wasSuccessful() or result.failed_subcases or result.passed_subcases != 15:
               sys.exit(1)
           PY
+
+      - name: Publish discover golden result
+        if: success()
+        run: |
+          {
+            echo '### Discover Golden'
+            echo
+            echo '- File: `test_discover_golden.py`'
+            echo '- Result: `GOLDEN_SUBCASES_PASS=15/15`'
+          } >> "$GITHUB_STEP_SUMMARY"
