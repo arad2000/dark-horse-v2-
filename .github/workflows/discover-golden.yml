@@ -1,0 +1,78 @@
+name: Discover Golden Contract
+
+on:
+  pull_request:
+    branches:
+      - deploy/liara-commercial-sandbox
+    paths:
+      - test_discover_golden.py
+      - main_v2.py
+      - requirements.txt
+      - .github/workflows/discover-golden.yml
+  push:
+    branches:
+      - deploy/liara-commercial-sandbox
+    paths:
+      - test_discover_golden.py
+      - main_v2.py
+      - requirements.txt
+      - .github/workflows/discover-golden.yml
+
+permissions:
+  contents: read
+
+jobs:
+  discover-golden:
+    name: discover-golden (15 subcases)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install runtime dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Run test_discover_golden.py and count subcases
+        run: |
+          python - <<'PY'
+          import sys
+          import unittest
+          import test_discover_golden
+
+          class CountingResult(unittest.TextTestResult):
+              def __init__(self, *args, **kwargs):
+                  super().__init__(*args, **kwargs)
+                  self.passed_subcases = 0
+                  self.failed_subcases = 0
+
+              def addSubTest(self, test, subtest, err):
+                  super().addSubTest(test, subtest, err)
+                  if err is None:
+                      self.passed_subcases += 1
+                  else:
+                      self.failed_subcases += 1
+
+          suite = unittest.defaultTestLoader.loadTestsFromModule(test_discover_golden)
+          result = unittest.TextTestRunner(verbosity=2, resultclass=CountingResult).run(suite)
+          print(f"GOLDEN_TEST_FILE=test_discover_golden.py")
+          print(f"GOLDEN_SUBCASES_PASS={result.passed_subcases}/15")
+          if not result.wasSuccessful() or result.failed_subcases or result.passed_subcases != 15:
+              sys.exit(1)
+          PY
+
+      - name: Publish discover golden result
+        if: success()
+        run: |
+          {
+            echo '### Discover Golden'
+            echo
+            echo '- File: `test_discover_golden.py`'
+            echo '- Result: `GOLDEN_SUBCASES_PASS=15/15`'
+          } >> "$GITHUB_STEP_SUMMARY"
