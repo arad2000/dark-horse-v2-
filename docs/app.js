@@ -3214,7 +3214,15 @@ function classifyDiscoverResponse(data, httpStatus) {
   if (status === 422) return 'incomplete_input';
   if (status >= 500) return 'processing_failure';
   if (status && status !== 200) return 'http_error';
-  if (!assessment) return 'assessment_missing';
+  if (!assessment) {
+    // Older but structurally valid discover responses omitted this field.
+    // Infer the assessment only from the recommendations array; malformed
+    // or absent result data remains unknown and is still surfaced safely.
+    if (Array.isArray(recommendations)) {
+      return recommendations.length > 0 ? 'ok_with_matches' : 'ok_no_matches';
+    }
+    return 'assessment_missing';
+  }
 
   if (assessment === 'ok_with_matches') {
     return Array.isArray(recommendations) && recommendations.length > 0

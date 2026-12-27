@@ -53,7 +53,7 @@ assert(app.includes('onclick="dhCopyShare()"'));
 assert(app.includes('کپی متن نتیجه'));
 
 // A new query key makes the updated app.js a distinct service-worker/browser cache entry.
-assert(index.includes('app.js?v=75&poles-fix=1'));
+assert(index.includes('app.js?v=76&poles-fix=1'));
 assert(index.includes('&shuffle-v1=1&gate-2a=1'));
 
 console.log('PASS: result copy, major-specific chip bindings, fulfillment source, removed result-share action, and cache-bust');

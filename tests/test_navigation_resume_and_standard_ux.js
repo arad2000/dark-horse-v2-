@@ -423,9 +423,21 @@ async function run() {
     'Legacy equal_no_evidence alongside a healthy recommendation is not presented as no fit');
 
   sandbox.displayResults({ discovery_result: { recommendations: [] } }, 'majors');
-  const unknownStatusMarkup = getEl('app').innerHTML;
-  assert.ok(unknownStatusMarkup.includes('وضعیت نتیجه مشخص نیست'));
-  assert.ok(!unknownStatusMarkup.includes('با پاسخ‌های فعلی، پیشنهاد مشخصی'));
+  const legacyNoStatusMarkup = getEl('app').innerHTML;
+  assert.ok(legacyNoStatusMarkup.includes('با پاسخ‌های فعلی، پیشنهاد مشخصی'),
+    'A structurally valid legacy response without assessment_status is an empty result, not unknown');
+  assert.ok(!legacyNoStatusMarkup.includes('وضعیت نتیجه مشخص نیست'));
+
+  sandbox.displayResults({ discovery_result: { recommendations: [{
+    major_id: 9,
+    major_name_fa: 'رشتهٔ قدیمی معتبر',
+    fit_score: 42,
+    raw_components: { m_score: 25, s_score: 60, v_score: 50 }
+  }] } }, 'majors');
+  const legacyMatchesMarkup = getEl('app').innerHTML;
+  assert.ok(legacyMatchesMarkup.includes('dh-result-card'));
+  assert.ok(legacyMatchesMarkup.includes('رشتهٔ قدیمی معتبر'));
+  assert.ok(!legacyMatchesMarkup.includes('وضعیت نتیجه مشخص نیست'));
 
   const indexCopy = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
   assert.ok(indexCopy.includes('&next-step=phase0-item3-v1'));
