@@ -74,7 +74,7 @@ async function run() {
   assert.equal(sandbox.classifyDiscoverResponse(incompleteInput, 200), 'incomplete_input');
   assert.equal(sandbox.classifyDiscoverResponse({ discovery_result: {} }, 422), 'incomplete_input');
   const inputHtml = sandbox.journeyAnalysisErrorHTML(
-    sandbox.discoverResponseError('incomplete_input', 422), 'majors'
+    sandbox.discoverResponseError('incomplete_input', 200), 'majors'
   );
   assert.match(inputHtml, /پاسخ‌ها نیاز به بررسی دارند/);
   assert.match(inputHtml, /بررسی و تکمیل/);
@@ -102,8 +102,17 @@ async function run() {
   assert.equal(sandbox.classifyDiscoverResponse(incompleteEmpty, 200), 'incomplete_no_matches');
   assert.doesNotMatch(sandbox.discoverEmptyResultMessage('incomplete_no_matches'), /به آستانه|هیچ رشته/);
 
-  const missingStatus = { discovery_result: { recommendations: [] } };
-  assert.equal(sandbox.classifyDiscoverResponse(missingStatus, 200), 'assessment_missing');
+  const legacyNoMatches = { discovery_result: { recommendations: [] } };
+  assert.equal(sandbox.classifyDiscoverResponse(legacyNoMatches, 200), 'ok_no_matches');
+  assert.equal(sandbox.isDiscoverOutcomeDisplayable('ok_no_matches'), true);
+  assert.match(sandbox.discoverEmptyResultMessage('ok_no_matches'), /با پاسخ‌های فعلی، پیشنهاد مشخصی/);
+
+  const legacyMatches = { discovery_result: { recommendations: [{ major_id: 9 }] } };
+  assert.equal(sandbox.classifyDiscoverResponse(legacyMatches, 200), 'ok_with_matches');
+  assert.equal(sandbox.isDiscoverOutcomeDisplayable('ok_with_matches'), true);
+
+  const genuinelyUnknown = { discovery_result: {} };
+  assert.equal(sandbox.classifyDiscoverResponse(genuinelyUnknown, 200), 'assessment_missing');
   assert.equal(sandbox.isDiscoverOutcomeDisplayable('assessment_missing'), false);
   const missingHtml = sandbox.journeyAnalysisErrorHTML(
     sandbox.discoverResponseError('assessment_missing', 200), 'majors'

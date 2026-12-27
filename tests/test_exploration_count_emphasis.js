@@ -48,7 +48,7 @@ resultLabels.forEach((label,i)=>{
  assert.equal(normalized.split(label).length-1,1,`Gate-2A result label ${i} appears once`);
  normalized=normalized.split(label).join('RESULT_LABEL_'+i);
 });
-assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'),'8b643cf751aba5a44418a70598c97f34ce2a54572f1db9ce1ef9b9d42690bcf6');
+assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'),'dbe52b2ab3f0f7fcc44c0b56870869889291de1fd6e521ef5616c69b2a5e4a27');
 const html=fs.readFileSync('docs/index.html','utf8');
 assert(html.includes('journey_experience.css?v=4'));assert(html.includes('&r=290&next-step='));
 assert(html.includes('&shuffle-v1=1&gate-2a=1'));

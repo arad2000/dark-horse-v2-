@@ -33,6 +33,6 @@ resultLabels.forEach(([label, expectedCount], i) => {
 });
 // Full app fingerprint excludes only the reviewed stage guidance and result labels.
 // The result-label contract is checked separately; all other app bytes remain pinned.
-assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'), '63e359cffd29a56ccb56ada87b2310d16eb5da0e3276261d0beb914c8311a3bf');
+assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'), '3eab32d5cda08db03e770d54eb8dfa088a653e1449f0a9493d88b91aacb3857e');
 assert(fs.readFileSync('docs/index.html', 'utf8').includes('&r=290&next-step='));
 console.log('PASS: approved common guidance; every other byte of app.js unchanged');

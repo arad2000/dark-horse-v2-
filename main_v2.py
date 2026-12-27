@@ -7,6 +7,7 @@ import logging
 import os
 import uuid
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,6 +29,54 @@ class DarkHorseDiscoverRequest(BaseModel):
     sjt_answers: dict = Field(default_factory=dict)
     conjoint_choices: dict = Field(default_factory=dict)
     session_id: str | None = Field(default=None, min_length=8, max_length=64)
+
+
+class DiscoverAssessmentRequest(DarkHorseDiscoverRequest):
+    # The discover route reports malformed S/V containers as an assessment
+    # result (HTTP 200); branch-discovery keeps its existing strict request type.
+    sjt_answers: Any = Field(default_factory=dict)
+    conjoint_choices: Any = Field(default_factory=dict)
+
+
+def _discover_input_issues(sjt_answers, conjoint_choices):
+    """Validate completeness only; this does not normalize or score answers."""
+    issues = []
+
+    def inspect(field, answers, prefix, count, allowed_for_question):
+        if not isinstance(answers, dict):
+            issues.append({"field": field, "issue": "invalid_type"})
+            return
+
+        for number in range(1, count + 1):
+            key = f"{prefix}_{number}"
+            if key not in answers:
+                issues.append({"field": field, "key": key, "issue": "missing"})
+                continue
+            value = answers[key]
+            if value is None or (isinstance(value, str) and not value.strip()):
+                issues.append({"field": field, "key": key, "issue": "missing"})
+                continue
+            if not isinstance(value, str):
+                issues.append({"field": field, "key": key, "issue": "invalid"})
+                continue
+            if value.strip().upper() not in allowed_for_question(number):
+                issues.append({"field": field, "key": key, "issue": "invalid"})
+
+    inspect(
+        "sjt_answers",
+        sjt_answers,
+        "sjt",
+        25,
+        lambda _number: {"A", "B", "C", "D", "E"},
+    )
+    inspect(
+        "conjoint_choices",
+        conjoint_choices,
+        "conj",
+        15,
+        lambda number: {f"Q{number}A", f"Q{number}B"},
+    )
+    return issues
 
 
 @asynccontextmanager
@@ -247,14 +296,39 @@ def _persist_branch_results(session_id: int | None, branches: list[dict]) -> boo
         return False
 
 
-@app.post("/api/v2/darkhorse/discover")
-async def discover_v2(request: DarkHorseDiscoverRequest, req: Request):
+@app.post("/api/v2/darkhorse/discover", status_code=200)
+async def discover_v2(request: DiscoverAssessmentRequest, req: Request):
     engine = req.app.state.engine
-    if engine is None:
-        raise HTTPException(503, detail="موتور امتیازدهی V2.0 در دسترس نیست")
     try:
+        input_issues = _discover_input_issues(request.sjt_answers, request.conjoint_choices)
+        if engine is None and not input_issues:
+            raise HTTPException(503, detail="موتور امتیازدهی V2.0 در دسترس نیست")
         user_id = _authenticated_user_id(req)
-        session_uuid, persisted_session_id = _persist_discovery_session(req, request, user_id=user_id)
+        persistence_request = DarkHorseDiscoverRequest(
+            micro_motives=request.micro_motives,
+            sjt_answers=request.sjt_answers if isinstance(request.sjt_answers, dict) else {},
+            conjoint_choices=request.conjoint_choices if isinstance(request.conjoint_choices, dict) else {},
+            session_id=request.session_id,
+        )
+        session_uuid, persisted_session_id = _persist_discovery_session(
+            req, persistence_request, user_id=user_id
+        )
+
+        if input_issues:
+            return {
+                "session_id": session_uuid,
+                "operational_session_id": persisted_session_id,
+                "operational_result_persisted": False,
+                "discovery_result": {
+                    "assessment_status": "incomplete_input",
+                    "input_issues": input_issues,
+                    "total_matches": 0,
+                    "high_fit_majors": 0,
+                    "medium_fit_majors": 0,
+                    "low_fit_majors": 0,
+                    "recommendations": [],
+                },
+            }
 
         discovery = await asyncio.to_thread(
             engine.discover_individuality,
@@ -301,6 +375,7 @@ async def discover_v2(request: DarkHorseDiscoverRequest, req: Request):
             "operational_session_id": persisted_session_id,
             "operational_result_persisted": persisted,
             "discovery_result": {
+                "assessment_status": "ok_with_matches" if recommendations else "ok_no_matches",
                 "total_matches": len(recommendations),
                 "high_fit_majors": high,
                 "medium_fit_majors": med,
